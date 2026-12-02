@@ -1,5 +1,6 @@
 """Spec 003: recording an absence POST /api/absences (AC-1-AC-8)."""
 
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 
 import pytest
@@ -329,3 +330,94 @@ def test_ac10_same_absence_twice_second_rejected(client: TestClient) -> None:
     after = _snapshot(client)
     assert after["job"] == before["job"]
     assert after == before
+
+
+def _preview(client: TestClient, cleaner_id: int, start: date, end: date | None):
+    body: dict[str, object] = {"cleaner_id": cleaner_id, "start_date": start.isoformat()}
+    if end is not None:
+        body["end_date"] = end.isoformat()
+    return client.post("/api/absences/preview", json=body)
+
+
+def test_ac11_preview_matches_record_and_writes_nothing(client: TestClient) -> None:
+    laura_id = _cleaner_id(client, scenario.LAURA_NAME)
+    expected_ids = [_job_id(client, name, day) for name, day in LAURA_JOBS]
+    before = _snapshot(client)
+
+    preview = _preview(client, laura_id, TUESDAY, WEDNESDAY)
+
+    assert preview.status_code == 200
+    impact = preview.json()
+    assert set(impact) == RESPONSE_FIELDS - {"absence"}
+    assert impact["cleaner_id"] == laura_id
+    assert impact["cleaner_name"] == scenario.LAURA_NAME
+    assert (impact["start_date"], impact["end_date"]) == (
+        TUESDAY.isoformat(),
+        WEDNESDAY.isoformat(),
+    )
+    assert [j["id"] for j in impact["affected_jobs"]] == expected_ids
+    assert impact["affected_count"] == 4
+    assert all(j["status"] == "SCHEDULED" for j in impact["affected_jobs"])
+    assert _snapshot(client) == before
+
+    recorded = _post(client, laura_id, TUESDAY, WEDNESDAY)
+
+    assert recorded.status_code == 201
+    body = recorded.json()
+    assert [j["id"] for j in body["affected_jobs"]] == [j["id"] for j in impact["affected_jobs"]]
+    assert body["affected_count"] == impact["affected_count"]
+
+
+def _deactivate_ville(client: TestClient) -> int:
+    cleaner_id = _cleaner_id(client, "Ville E.")
+    with _session(client) as session:
+        session.execute(update(Cleaner).where(Cleaner.id == cleaner_id).values(active=False))
+        session.commit()
+    return cleaner_id
+
+
+def _unknown_cleaner(client: TestClient) -> int:
+    with _session(client) as session:
+        return session.scalar(select(func.max(Cleaner.id))) + 1
+
+
+def _laura_with_absence(client: TestClient) -> int:
+    laura_id = _cleaner_id(client, scenario.LAURA_NAME)
+    assert _post(client, laura_id, TUESDAY, WEDNESDAY).status_code == 201
+    return laura_id
+
+
+def _laura(client: TestClient) -> int:
+    return _cleaner_id(client, scenario.LAURA_NAME)
+
+
+@pytest.mark.parametrize(
+    ("setup", "start", "end", "status", "code"),
+    [
+        (_laura, TUESDAY, None, 422, "ABSENCE_END_REQUIRED"),
+        (_laura, WEDNESDAY, TUESDAY, 422, "ABSENCE_END_BEFORE_START"),
+        (_laura, MONDAY, TUESDAY, 422, "ABSENCE_START_IN_PAST"),
+        (_unknown_cleaner, TUESDAY, WEDNESDAY, 422, "CLEANER_NOT_FOUND"),
+        (_deactivate_ville, TUESDAY, WEDNESDAY, 422, "CLEANER_INACTIVE"),
+        (_laura_with_absence, WEDNESDAY, THURSDAY, 409, "ABSENCE_OVERLAP"),
+    ],
+    ids=["end_missing", "end_before_start", "start_in_past", "unknown", "inactive", "overlap"],
+)
+def test_ac11_preview_returns_same_errors(
+    client: TestClient,
+    setup: Callable[[TestClient], int],
+    start: date,
+    end: date | None,
+    status: int,
+    code: str,
+) -> None:
+    cleaner_id = setup(client)
+    before = _snapshot(client)
+
+    preview = _preview(client, cleaner_id, start, end)
+
+    assert preview.status_code == status
+    assert preview.json()["code"] == code
+    assert _snapshot(client) == before
+    recorded = _post(client, cleaner_id, start, end)
+    assert (recorded.status_code, recorded.json()) == (preview.status_code, preview.json())

@@ -142,6 +142,58 @@
         }
       }
     },
+    "/api/absences/preview": {
+      "post": {
+        "tags": [
+          "absences"
+        ],
+        "summary": "Preview Absence",
+        "description": "Jobs the absence would move to NEEDS_ACTION, with the same checks as recording.\n\nWrites nothing (AC-11, P-023).",
+        "operationId": "preview_absence_api_absences_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AbsenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbsenceImpactResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, unknown or inactive cleaner. A malformed request (wrong type, unknown field) gets FastAPI's validation error with a list detail instead.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbsenceErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The cleaner already has an overlapping absence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbsenceErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/absences": {
       "post": {
         "tags": [
@@ -274,6 +326,49 @@
         ],
         "title": "AbsenceErrorResponse",
         "description": "Business rule error (P-024). `detail` is Finnish and shown to the user as is."
+      },
+      "AbsenceImpactResponse": {
+        "properties": {
+          "cleaner_id": {
+            "type": "integer",
+            "title": "Cleaner Id"
+          },
+          "cleaner_name": {
+            "type": "string",
+            "title": "Cleaner Name"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "affected_count": {
+            "type": "integer",
+            "title": "Affected Count"
+          },
+          "affected_jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobSummary"
+            },
+            "type": "array",
+            "title": "Affected Jobs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cleaner_id",
+          "cleaner_name",
+          "start_date",
+          "end_date",
+          "affected_count",
+          "affected_jobs"
+        ],
+        "title": "AbsenceImpactResponse"
       },
       "AbsenceOut": {
         "properties": {

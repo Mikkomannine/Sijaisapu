@@ -78,6 +78,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/absences/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Absence
+         * @description Jobs the absence would move to NEEDS_ACTION, with the same checks as recording.
+         *
+         *     Writes nothing (AC-11, P-023).
+         */
+        post: operations["preview_absence_api_absences_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/absences": {
         parameters: {
             query?: never;
@@ -140,6 +162,27 @@ export interface components {
             code: components["schemas"]["AbsenceErrorCode"];
             /** Detail */
             detail: string;
+        };
+        /** AbsenceImpactResponse */
+        AbsenceImpactResponse: {
+            /** Cleaner Id */
+            cleaner_id: number;
+            /** Cleaner Name */
+            cleaner_name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Affected Count */
+            affected_count: number;
+            /** Affected Jobs */
+            affected_jobs: components["schemas"]["JobSummary"][];
         };
         /** AbsenceOut */
         AbsenceOut: {
@@ -436,6 +479,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_absence_api_absences_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbsenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceImpactResponse"];
+                };
+            };
+            /** @description The cleaner already has an overlapping absence */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceErrorResponse"];
+                };
+            };
+            /** @description Invalid dates, unknown or inactive cleaner. A malformed request (wrong type, unknown field) gets FastAPI's validation error with a list detail instead. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceErrorResponse"];
                 };
             };
         };

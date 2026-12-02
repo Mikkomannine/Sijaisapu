@@ -97,7 +97,8 @@ Huomioita:
   - Tiedostot: `backend/app/services/absences.py`, `backend/app/api/absences.py`, generoidut tyypit, `backend/tests/test_api_absences.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_api_absences.py` ja `npm run check` menevät läpi.
 
-- [ ] **T6 – Esikatselu `POST /api/absences/preview`** · AC: AC-11 · Koko: S
+- [x] **T6 – Esikatselu `POST /api/absences/preview`** · AC: AC-11 · Koko: S
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/api/absences.py`, generoidut `frontend/openapi.json` ja `frontend/src/api/schema.d.ts` sekä `backend/tests/test_api_absences.py`. Testit: `test_ac11_preview_matches_record_and_writes_nothing` ja `test_ac11_preview_returns_same_errors` (6 parametria: AC-5:n kolme tapausta, tuntematon ja passiivinen siivooja sekä päällekkäinen poissaolo). `test_api_absences.py` 23 passed. `npm run check` exit 0 (275 passed).
   - Sisältö: reitti kutsuu funktiota `plan_absence` ja palauttaa `AbsenceImpactResponse`n (200) tai samat virheet kuin kirjaus (422 ja 409, P-023). Tyypit generoidaan.
   - Testit ensin: `test_ac11_preview_matches_record_and_writes_nothing` ja `test_ac11_preview_returns_same_errors` (parametrisoitu AC-5–AC-7:n tapauksilla).
   - Tiedostot: `backend/app/api/absences.py`, generoidut tyypit, `backend/tests/test_api_absences.py`
