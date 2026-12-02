@@ -113,3 +113,13 @@ Muoto: **P-nnn Otsikko** · Tila · Päivä
 - Päätös: rajat ja painot (tauko, myöhästymis- ja siirtymäraja, oven avauksen kynnys ja pisteytyksen painot) ovat jäädytetyssä dataclassissa `SelectionConfig` (`app/domain/rules.py`) oletusarvoineen. Ympäristömuuttujia ei käytetä. Testit ja myöhemmät specit voivat antaa oman konfiguraation. (spec 002)
 - Perustelu: suunnitelma vaatii säädettävät rajat ja painot, mutta demossa niitä säädetään vain koodissa ja testeissä. Yksi paikka ja tyypitetyt oletukset riittävät.
 - Vaihtoehdot: ympäristömuuttujat tai asetustiedosto (validointia ja dokumentointia ilman hyötyä demossa).
+
+**P-023 Poissaolon esikatselu erillisellä rajapinnalla** · HYVÄKSYTTY · 2026-12-02
+- Päätös: vaikutukset esikatsellaan kutsulla `POST /api/absences/preview`, jonka pyyntö on sama kuin kirjauksessa (`POST /api/absences`). Molemmat käyttävät samaa palvelufunktiota `plan_absence`. Esikatselu ei kirjoita mitään. (spec 003)
+- Perustelu: esikatselu ja kirjaus palauttavat aina samat keikat ja samat virheet (spec 003 AC-11). Vastausmuodot ovat selkeät OpenAPI-skeemassa ja generoiduissa tyypeissä.
+- Vaihtoehdot: parametri `?dry_run=true` samassa polussa (kaksi vastausmuotoa ja statuskoodia samalle polulle) tai vaikutusten laskenta frontendissä (säännöt kahdessa paikassa, eikä frontendillä ole kaikkien päivien dataa).
+
+**P-024 Liiketoimintavirheet muodossa `{code, detail}`** · HYVÄKSYTTY · 2026-12-02
+- Päätös: kun pyyntö rikkoo liiketoimintasääntöä, rajapinta palauttaa rungon `{"code": "...", "detail": "..."}`. `code` on koneluettava (StrEnum, näkyy OpenAPI-skeemassa), ja `detail` on suomenkielinen viesti, jonka käyttöliittymä näyttää sellaisenaan. Säännön rikkominen palauttaa 422:n ja ristiriita olemassa olevan tilan kanssa (esim. päällekkäinen poissaolo) 409:n. FastAPI:n omat validointivirheet (tyyppivirheet ja ylimääräiset kentät) säilyvät ennallaan. Frontendin `ApiError` lukee kentät `code` ja `detail`. (spec 003)
+- Perustelu: käyttäjä näkee virheen syyn suomeksi, ja testit ja frontend voivat tunnistaa virheen koodista. Sama muoto käy specin 004 virheeseen `422 DOOR_CONFIRMATION_REQUIRED` ja specin 007 versioristiriitaan (`409`).
+- Vaihtoehdot: FastAPI:n `HTTPException`, jonka `detail` on pelkkä teksti (ei koodia, ja frontend joutuisi tunnistamaan virheen tekstistä), tai oma `RequestValidationError`-käsittelijä kaikille virheille (muuttaisi myös olemassa olevien rajapintojen validointivirheiden muodon).
