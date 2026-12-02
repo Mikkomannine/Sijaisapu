@@ -46,7 +46,8 @@ Huomioita:
   - Tiedostot: `backend/app/domain/messages.py` (uusi), `backend/tests/test_messages.py` (uusi)
   - Tarkistus: `uv run --directory backend pytest tests/test_messages.py` ja `npm run check` menevät läpi.
 
-- [ ] **T3 – Tapahtumien kuvaukset (domain)** · AC: AC-23 (yksikkö) · Koko: S
+- [x] **T3 – Tapahtumien kuvaukset (domain)** · AC: AC-23 (yksikkö) · Koko: S
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/events.py` (uusi), `backend/app/domain/texts.py` ja `backend/tests/test_events.py` (uusi). Testit: `test_describe_event` (9 tapausta: poissaolo usealle päivälle ja yhdelle päivälle, vahvistus ajallaan, siirretyllä ajalla ja siirretyllä ajalla kuittauksen kanssa, viestit, kysymys, nollaus ja tuntematon toiminto; koko kuvausteksti), `test_describe_event_many_recipients`, `test_audit_actions` ja `test_format_job_count_fi` (0, 1, 2 ja 4). 15 passed. `npm run check` exit 0 (325 passed).
   - Sisältö:
     - `AuditAction` (StrEnum: `ABSENCE_RECORDED`, `JOB_ASSIGNED`, `MESSAGES_SENT`, `DOOR_QUESTION_SENT` ja `DEMO_RESET`) (`domain/events.py`)
     - `describe_event(action, details)`: kuvaukset designin taulukon mukaan. Tuntematon toiminto palauttaa nimensä.

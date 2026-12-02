@@ -30,6 +30,11 @@ def format_time_fi(value: time) -> str:
     return format_clock(value.hour * 60 + value.minute)
 
 
+def format_job_count_fi(n: int) -> str:
+    """Job count as "1 keikka" or "4 keikkaa"."""
+    return f"{n} keikka" if n == 1 else f"{n} keikkaa"
+
+
 def format_duration(minutes: int) -> str:
     """Minutes as "45 min", "8 h" or "2 h 30 min"."""
     hours, rest = divmod(minutes, 60)
