@@ -1,6 +1,6 @@
 """Finnish date, time and duration formats for texts shown to the supervisor."""
 
-from datetime import date
+from datetime import date, time
 
 # Fixed table so the output does not depend on the system locale.
 _WEEKDAYS_FI = ("ma", "ti", "ke", "to", "pe", "la", "su")
@@ -23,6 +23,11 @@ def format_date_range_fi(start: date, end: date | None) -> str:
 def format_clock(minutes: int) -> str:
     """Minutes from midnight as "9.00" or "13.15"."""
     return f"{minutes // 60}.{minutes % 60:02d}"
+
+
+def format_time_fi(value: time) -> str:
+    """Time of day as "9.00" or "13.15"."""
+    return format_clock(value.hour * 60 + value.minute)
 
 
 def format_duration(minutes: int) -> str:

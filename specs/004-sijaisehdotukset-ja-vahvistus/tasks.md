@@ -24,7 +24,8 @@ Huomioita:
 
 ### Domain
 
-- [ ] **T1 – Vahvistuksen esteet ja virhekoodit (domain)** · AC: AC-6, AC-9, AC-11 (yksikkö) · Koko: S
+- [x] **T1 – Vahvistuksen esteet ja virhekoodit (domain)** · AC: AC-6, AC-9, AC-11 (yksikkö) · Koko: S
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/assignment.py` (uusi), `backend/app/domain/texts.py` ja `backend/tests/test_assignment_rules.py` (uusi). Testit: `test_assignment_violation_order` (7 tapausta: karsittu kahdella syyllä, ei ehdokas, avain haltijalla ja tuntemattomalla haltijalla, ovi ilman kuittausta ja kuittauksella sekä kunnossa; koodi, koko viesti ja palautettu ehdokas), `test_assignment_violation_threshold_in_message`, `test_job_error_codes` (11 koodia, `CLEANER_INACTIVE` mukana M-2:n mukaan) ja `test_format_time_fi` (3 tapausta). 12 passed. `npm run check` exit 0 (296 passed).
   - Sisältö:
     - `JobErrorCode` (StrEnum, designin taulukon 11 koodia) ja `RuleViolation` (`domain/assignment.py`)
     - `assignment_violation(result, cleaner_id, cleaner_name, *, door_confirmed, key_holder_name, door_threshold_min)`: tarkistusjärjestys karsittu → ei ehdokas → avain → ovi ilman kuittausta → kunnossa. Viestit designin taulukon mukaan (karsintasyyt puolipisteellä, "toisella siivoojalla", kun haltijaa ei tiedetä).
