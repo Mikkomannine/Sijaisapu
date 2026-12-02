@@ -150,7 +150,8 @@ Huomioita:
   - Tiedostot: `frontend/src/components/WorkQueue.tsx` (uusi), `frontend/src/App.tsx`
   - Tarkistus: `npm run check` menee läpi. Käsin `npm run dev`: tyhjän jonon teksti näkyy. Kun poissaolo kirjataan `/docs`-sivulta (Laura K., 8.–9.12.) ja sivu ladataan uudelleen, jonossa on neljä korttia oikeassa järjestyksessä ja laskuri näyttää 4. Kohta 7 jonon osalta.
 
-- [ ] **T11 – Poissaolon kirjausmodaali** · AC: AC-20, AC-21 · Koko: M
+- [x] **T11 – Poissaolon kirjausmodaali** · AC: AC-20, AC-21 · Koko: M
+  - *Toteutettu 2026-12-02.* Tiedostot: `frontend/src/components/AbsenceDialog.tsx` (uusi) ja `frontend/src/components/DayView.tsx`. Testit: ei yksikkötestejä (spec 000). `npm run check` exit 0 (280 passed). Käsin Chromessa nollatusta demosta: kohdat 3–6 (esikatselu "4 keikkaa: ti 8.12. ja ke 9.12." ja neljä riviä, ei syykenttää; kirjaus → ilmoitus "Poissaolo kirjattu. 4 keikkaa siirtyi työjonoon.", "Poissa", punaiset lohkot, laskuri 4 ja neljä korttia ilman uudelleenlatausta; sama kirjaus uudelleen → päällekkäisyysviesti ja kirjaus estetty; loppupäivä ennen alkupäivää → "Loppupäivä on ennen alkupäivää."). Lisäksi loppupäivä seuraa alkupäivää, lomake tyhjenee avattaessa, Peruuta, Esc ja taustan klikkaus sulkevat modaalin tallentamatta ja ilmoitus katoaa. Kohdat 1, 2 ja 7 tarkistettiin T9:ssä ja T10:ssä, ja "Nollaa demo" kokeiltiin uudelleen. Kirjausvirheen viestiä ("Poissaolon kirjaus epäonnistui.") ei kokeiltu käsin.
   - Sisältö:
     - `AbsenceDialog.tsx`:
       - kentät siivooja, alkupäivä ja loppupäivä (oletukset, `min`-rajat, loppupäivä seuraa alkupäivää)

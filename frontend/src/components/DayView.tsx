@@ -1,7 +1,11 @@
-import { useDay, useQueue } from '../api/hooks'
+import { useEffect, useState } from 'react'
+import { type AbsenceCreatedResponse, useDay, useMeta, useQueue } from '../api/hooks'
 import { formatDemoDate, formatJobCount } from '../format'
 import { LEGEND_STATUSES, STATUS_COLORS, STATUS_LABELS } from '../labels'
+import { AbsenceDialog } from './AbsenceDialog'
 import { Timeline } from './Timeline'
+
+const SUCCESS_MESSAGE_MS = 5000
 
 const navButton =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40'
@@ -31,6 +35,12 @@ function Legend() {
   )
 }
 
+function recordedMessage(result: AbsenceCreatedResponse): string {
+  const count = result.affected_count
+  if (count === 0) return 'Poissaolo kirjattu. Keikkoja ei siirtynyt työjonoon.'
+  return `Poissaolo kirjattu. ${count} ${count === 1 ? 'keikka' : 'keikkaa'} siirtyi työjonoon.`
+}
+
 type DayViewProps = {
   // ISO date, or null for the demo date.
   date: string | null
@@ -40,6 +50,16 @@ type DayViewProps = {
 // Day view: day navigation, queue counter, timeline of all active cleaners and colour legend.
 export function DayView({ date, onDateChange }: DayViewProps) {
   const day = useDay(date)
+  const meta = useMeta()
+  const [dialogOpen, setDialogOpen] = useState(false)
+  // Success message of the last recorded absence while it is shown, otherwise null.
+  const [notice, setNotice] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (notice === null) return
+    const timer = window.setTimeout(() => setNotice(null), SUCCESS_MESSAGE_MS)
+    return () => window.clearTimeout(timer)
+  }, [notice])
   const previous = day.data?.previous_date ?? null
   const next = day.data?.next_date ?? null
 
@@ -93,10 +113,39 @@ export function DayView({ date, onDateChange }: DayViewProps) {
             Seuraava ›
           </button>
         </div>
-        <QueueCounter />
+        <div className="flex flex-wrap items-center gap-3">
+          <QueueCounter />
+          <button
+            type="button"
+            onClick={() => {
+              setNotice(null)
+              setDialogOpen(true)
+            }}
+            disabled={!day.data || !meta.data}
+            className="rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-600 disabled:opacity-50"
+          >
+            Ilmoita poissaolo
+          </button>
+        </div>
       </div>
+      {notice !== null && (
+        <p role="status" className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">
+          {notice}
+        </p>
+      )}
       {body}
       <Legend />
+      {dialogOpen && day.data && meta.data && (
+        <AbsenceDialog
+          cleaners={day.data.cleaners}
+          demoDate={meta.data.demo_date}
+          onCancel={() => setDialogOpen(false)}
+          onRecorded={(result) => {
+            setDialogOpen(false)
+            setNotice(recordedMessage(result))
+          }}
+        />
+      )}
     </section>
   )
 }
