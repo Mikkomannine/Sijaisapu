@@ -331,3 +331,30 @@ def test_ac9_laura_has_jobs_after_wednesday_and_next_week(seeded_session: Sessio
 
     assert any(date(2026, 12, 10) <= d <= date(2026, 12, 11) for d in dates)
     assert any(date(2026, 12, 14) <= d <= date(2026, 12, 18) for d in dates)
+
+
+def test_ac9_sari_visited_lauttasaari_exactly_three_times(seeded_session: Session) -> None:
+    laura = _laura(seeded_session)
+    sari = _by_name(seeded_session, Cleaner, scenario.SARI_NAME)
+    lauttasaari = _by_name(seeded_session, Customer, scenario.LAUTTASAARI_CUSTOMER_NAME)
+    history = [
+        j
+        for j in _jobs(seeded_session)
+        if j.customer_id == lauttasaari.id and j.status == JobStatus.DONE
+    ]
+
+    sari_dates = [j.date for j in history if j.assigned_cleaner_id == sari.id]
+    assert sari_dates == [date(2026, 10, 27), date(2026, 11, 10), date(2026, 11, 24)]
+    assert all(j.assigned_cleaner_id in (laura.id, sari.id) for j in history)
+
+
+def test_history_substitute_share_between_10_and_20_percent(seeded_session: Session) -> None:
+    customers = {c.id: c for c in _customers(seeded_session)}
+    jobs = _jobs(seeded_session)
+    history = [j for j in jobs if j.status == JobStatus.DONE]
+
+    for job in jobs:
+        assert job.original_cleaner_id == customers[job.customer_id].regular_cleaner_id
+    substituted = [j for j in history if j.assigned_cleaner_id != j.original_cleaner_id]
+    share = len(substituted) / len(history)
+    assert 0.10 <= share <= 0.20, share

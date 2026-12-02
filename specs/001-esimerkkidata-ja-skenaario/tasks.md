@@ -68,7 +68,7 @@ Huomioita:
   - Tarkistus: `uv run --directory backend pytest tests/test_seed.py` menee läpi, ja `npm run test` ja `npm run lint` menevät läpi.
   - Toteutettu 2026-12-02: muutetut `backend/app/seed/generator.py` ja `backend/tests/test_seed.py`. Tehtävän yhdeksän testiä: `test_seed.py` 30 passed. `npm run check`: 59 passed. Keikkoja 955 (`DONE` 780, `SCHEDULED` 175), suunnittelujakson keskiarvo 1,62 keikkaa siivoojaa ja työpäivää kohden.
 
-- [ ] **T5 – Sarin käynnit ja historian sijaiskäynnit** · AC: AC-9 (Sari), AC-7 (uudelleen) · Koko: M
+- [x] **T5 – Sarin käynnit ja historian sijaiskäynnit** · AC: AC-9 (Sari), AC-7 (uudelleen) · Koko: M
   - Sisältö:
     - Sarin kolme Lauttasaaren käyntiä viikoilla 2, 4 ja 6 `scenario.py`:n vakioista (varataan ennen arvontaa)
     - satunnaiset sijaiskäynnit `DONE`-keikoille todennäköisyydellä 15 % designin ehdoilla: vapaa paikka, ei vakiosiivooja ja ei `no_pets` lemmikkikohteessa. Lauttasaaren skenaarioasiakas jätetään arvonnan ulkopuolelle.
@@ -76,6 +76,7 @@ Huomioita:
   - Testit ensin: `test_ac9_sari_visited_lauttasaari_exactly_three_times` ja `test_history_substitute_share_between_10_and_20_percent`. T4:n AC-7-testit (päällekkäisyys ja lemmikit) kattavat nyt myös sijaiskäynnit.
   - Tiedostot: `backend/app/seed/scenario.py`, `backend/app/seed/generator.py`, `backend/tests/test_seed.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_seed.py` menee läpi, ja `npm run test` ja `npm run lint` menevät läpi.
+  - Toteutettu 2026-12-02: muutetut `backend/app/seed/scenario.py`, `backend/app/seed/generator.py` ja `backend/tests/test_seed.py`. Testit `test_ac9_sari_visited_lauttasaari_exactly_three_times` ja `test_history_substitute_share_between_10_and_20_percent`: `test_seed.py` 32 passed. `npm run check`: 61 passed. Sijaisosuus historiasta 10,5 % (82/780).
 
 - [ ] **T6 – Data luodaan käynnistyksessä** · AC: AC-1, AC-2, E3 · Koko: S
   - Sisältö: lifespan ajaa `_ensure_sqlite_directory`-funktion jälkeen `recreate_schema(engine)` ja `reset_demo_data(session)`.

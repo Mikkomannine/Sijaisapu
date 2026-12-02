@@ -90,3 +90,7 @@ LOCKED_PATTERNS: dict[SlotKey, str] = {
     # Sari is free on Tuesday mornings (main path).
     (SARI_NAME, TUESDAY, SLOT_A): "____",
 }
+
+# Sari has visited the Lauttasaari customer exactly three times, on the Tuesdays of history
+# weeks 2, 4 and 6 (27.10., 10.11. and 24.11.). Laura did the other visits (AC-9).
+SARI_LAUTTASAARI_WEEKS = (2, 4, 6)

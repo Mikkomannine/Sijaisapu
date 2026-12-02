@@ -72,6 +72,9 @@ PET_PROBABILITY = 0.25  # (oletus), only for cleaners without no_pets
 ALARM_PROBABILITY = 0.15  # (oletus)
 STAIRCASE_PROBABILITY = 0.3
 INSTRUCTIONS_PROBABILITY = 0.5
+# Share of history jobs offered to a substitute. Not all find a free one, so the realised
+# share is lower; the target is 10-20 % (decision 2026-12-02).
+SUBSTITUTE_PROBABILITY = 0.15
 
 
 @dataclass(frozen=True)
@@ -239,26 +242,81 @@ def _workdays() -> list[date]:
     return [day for day in days if day.weekday() < 5]
 
 
-def _build_jobs(plans: list[CustomerPlan]) -> list[Job]:
+type _BusyKey = tuple[int, date, str]  # (cleaner id, date, slot)
+
+
+def _planned_jobs(plans: list[CustomerPlan]) -> list[tuple[Job, CustomerPlan]]:
+    """Jobs done by the regular cleaner, ordered by (day, regular cleaner, slot, customer)."""
     jobs = []
     for day in _workdays():
         week = _week_index(day)
         for plan in plans:
             if plan.weekday != day.weekday() or not _is_visit_week(plan, week):
                 continue
-            jobs.append(
-                Job(
-                    customer_id=plan.customer.id,
-                    date=day,
-                    start_time=plan.start_time,
-                    duration_min=plan.duration_min,
-                    assigned_cleaner_id=plan.cleaner_id,
-                    original_cleaner_id=plan.cleaner_id,
-                    status=JobStatus.DONE if day < DEMO_DATE else JobStatus.SCHEDULED,
-                    door_confirmed_at=None,
-                    version=1,
-                )
+            job = Job(
+                customer_id=plan.customer.id,
+                date=day,
+                start_time=plan.start_time,
+                duration_min=plan.duration_min,
+                assigned_cleaner_id=plan.cleaner_id,
+                original_cleaner_id=plan.cleaner_id,
+                status=JobStatus.DONE if day < DEMO_DATE else JobStatus.SCHEDULED,
+                door_confirmed_at=None,
+                version=1,
             )
+            jobs.append((job, plan))
+    return jobs
+
+
+def _reserve_sari_visits(jobs: list[tuple[Job, CustomerPlan]], busy: set[_BusyKey]) -> None:
+    sari_id = _cleaner_id(scenario.SARI_NAME)
+    for job, plan in jobs:
+        if (
+            plan.customer.name == scenario.LAUTTASAARI_CUSTOMER_NAME
+            and job.status == JobStatus.DONE
+            and _week_index(job.date) in scenario.SARI_LAUTTASAARI_WEEKS
+        ):
+            job.assigned_cleaner_id = sari_id
+            busy.add((sari_id, job.date, plan.slot))
+
+
+def _assign_substitutes(
+    rng: random.Random, jobs: list[tuple[Job, CustomerPlan]], busy: set[_BusyKey]
+) -> None:
+    """Gives some history jobs to another cleaner whose same slot is free that day."""
+    for job, plan in jobs:
+        if (
+            job.status != JobStatus.DONE
+            or plan.customer.name == scenario.LAUTTASAARI_CUSTOMER_NAME
+            or rng.random() >= SUBSTITUTE_PROBABILITY
+        ):
+            continue
+        candidates = [
+            cleaner_id
+            for cleaner_id, spec in enumerate(CLEANERS, start=1)
+            if cleaner_id != plan.cleaner_id
+            and (cleaner_id, job.date, plan.slot) not in busy
+            and not (plan.customer.pets and spec.no_pets)
+        ]
+        if candidates:
+            substitute = rng.choice(candidates)
+            job.assigned_cleaner_id = substitute
+            busy.add((substitute, job.date, plan.slot))
+
+
+def _cleaner_id(name: str) -> int:
+    return next(i for i, spec in enumerate(CLEANERS, start=1) if spec.name == name)
+
+
+def _build_jobs(rng: random.Random, plans: list[CustomerPlan]) -> list[Job]:
+    planned = _planned_jobs(plans)
+    # A slot is busy if the cleaner already has a job in it that day.
+    busy = {(plan.cleaner_id, job.date, plan.slot) for job, plan in planned}
+    # Sari's visits are reserved before the random substitutes, so the draw cannot take them.
+    _reserve_sari_visits(planned, busy)
+    _assign_substitutes(rng, planned, busy)
+
+    jobs = [job for job, _ in planned]
     jobs.sort(key=lambda j: (j.date, j.assigned_cleaner_id, j.start_time, j.customer_id))
     for job_id, job in enumerate(jobs, start=1):
         job.id = job_id
@@ -270,5 +328,5 @@ def build_seed_data() -> list[Base]:
     rng = random.Random(SEED)
     cleaners = _build_cleaners()
     plans = _build_customer_plans(rng)
-    jobs = _build_jobs(plans)
+    jobs = _build_jobs(rng, plans)
     return [*cleaners, *(plan.customer for plan in plans), *jobs]
