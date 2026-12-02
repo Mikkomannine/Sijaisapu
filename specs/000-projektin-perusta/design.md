@@ -25,7 +25,7 @@ Docker-image rakennetaan kahdessa vaiheessa: Node kääntää frontendin, ja Pyt
 | `.gitattributes` | uusi | `* text=auto eol=lf`, jotta generoidut tiedostot pysyvät samanlaisina Windowsissa ja Linuxissa |
 | `.gitignore` | muutos | Lisätään `backend/data/` (`.venv/` on jo mukana) |
 | `backend/.python-version` | uusi | `3.12`. uv hakee tulkin automaattisesti, jos sitä ei ole asennettu. |
-| `backend/pyproject.toml` | uusi | `[project]`: `requires-python = "==3.12.*"`, ajonaikaiset riippuvuudet fastapi, uvicorn[standard] ja sqlalchemy. `[dependency-groups] dev`: pytest, httpx ja ruff. `[tool.uv] package = false` (ei paketointia). ruffin asetukset (`target-version = "py312"`) ja pytestin asetukset. |
+| `backend/pyproject.toml` | uusi | `[project]`: `requires-python = "==3.12.*"`, ajonaikaiset riippuvuudet fastapi, uvicorn[standard] ja sqlalchemy. `[dependency-groups] dev`: pytest, httpx2 ja ruff. `[tool.uv] package = false` (ei paketointia). ruffin asetukset (`target-version = "py312"`) ja pytestin asetukset. |
 | `backend/uv.lock` | uusi (generoitu) | uv:n lukkotiedosto, jossa myös transitiiviset riippuvuudet |
 | `backend/app/__init__.py` | uusi | tyhjä |
 | `backend/app/config.py` | uusi | `Settings` (frozen dataclass) ja `load_settings()` ympäristömuuttujista. Vakiot `APP_NAME` ja `DEMO_DATE` |
@@ -232,6 +232,6 @@ Python-testit ovat tiedostoissa `backend/tests/`. Jokainen testi luo oman sovell
 ## Uudet päätökset
 Lisätty myös tiedostoon `docs/paatokset.md` tilassa EHDOTUS.
 - **P-013:** Python-ympäristö: uv ja Python 3.12 kaikkialla.
-- **P-014:** Uudet riippuvuudet, joita teknologialistalla ei ole: `uvicorn[standard]`, `httpx` (vain testeissä), `concurrently` (vain kehityksessä) ja `@tailwindcss/vite`.
+- **P-014:** Uudet riippuvuudet, joita teknologialistalla ei ole: `uvicorn[standard]`, `httpx2` (vain testeissä), `concurrently` (vain kehityksessä) ja `@tailwindcss/vite`.
 - **P-015:** OpenAPI-skeema ja generoidut tyypit commitoidaan, ja ne tarkistetaan generoimalla uudelleen ja vertaamalla.
 - **P-016:** Render-julkaisu määritellään `render.yaml`-Blueprintilla.

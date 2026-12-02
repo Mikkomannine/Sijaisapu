@@ -20,4 +20,4 @@ Python 3.12 kaikkialla (paikallisesti, CI:ssä, Dockerissa ja Renderissä), ja y
 
 **Ehdotus:** designin kaksi mainintaa (`httpx`) päivitetään muotoon `httpx2`. Hyväksytyn designin muuttaa kehittäjä.
 
-**Päätös:** (kehittäjä täyttää)
+**Päätös:** Hyväksytty. Designin maininnat `httpx` → `httpx2` (kehittäjän päätös 2026-12-02, M-2).
