@@ -54,7 +54,7 @@ Huomioita:
   - Tarkistus: `npm run test` ja `npm run lint` menevät läpi.
   - Toteutettu 2026-12-02: kaikki listatut tiedostot. Testit: 15 passed (T3:n testit 9, kun parametrisoinnit lasketaan). ruff OK. Mutaatiotarkistus: kun polkusuojaus poistetaan, polkujen ohitustesti kaatuu. Käsin: palvelin väliaikaisella `FRONTEND_DIST`-hakemistolla → `/` ja `/jono` palauttavat HTML:n, `/assets/a.js` palauttaa JS:n, `/api/olematon` palauttaa JSON-muotoisen 404:n ja `/api/health` palauttaa 200.
 
-- [ ] **T4 – Frontendin runko ja `npm run dev`** · AC: AC-7 (osin) · Koko: M
+- [x] **T4 – Frontendin runko ja `npm run dev`** · AC: AC-7 (osin) · Koko: M
   - Sisältö:
     - Vite, React ja TypeScript -pohja, Tailwind (`@tailwindcss/vite`), TanStack Query -provider ja ESLint
     - proxy `/api` → `localhost:8000`
@@ -64,6 +64,7 @@ Huomioita:
   - Tarkistus: `npm run lint`, `npm run typecheck`, `npm run build` ja `npm run test` menevät läpi.
     - Käsin: `npm run dev` → `localhost:5173` näyttää otsikon, ja `localhost:5173/api/meta` palauttaa JSONin proxyn kautta.
     - Käsin: kun `App.tsx` muuttuu, sivu päivittyy.
+  - Toteutettu 2026-12-02: kaikki listatut tiedostot. Pohjana `create-vite@9` (`react-ts`), josta poistettiin esimerkkisisältö. TypeScript lukittu versioon ~5.9.3, ja oxlint korvattu ESLintillä (P-017). Tarkistukset: `npm run lint` OK (ESLint 10, ja stdin-koe osoitti sääntöjen toimivan), `npm run typecheck` OK, `npm run build` OK ja `npm run test` 15 passed. Käsin: Vite (5173) palauttaa sivun, jossa `lang="fi"` ja React-refresh ovat käytössä, ja `/api/meta` palauttaa 200 proxyn kautta. `npm run dev` (concurrently) ja HMR selaimessa jäivät kehittäjän tarkistettaviksi.
 
 - [ ] **T5 – API-tyyppiputki ja `npm run check`** · AC: AC-5, AC-6 · Koko: M
   - Sisältö:
