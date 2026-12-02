@@ -149,7 +149,7 @@ Huomioita:
 
     Palvelun luonti Renderissä ja julkaistun osoitteen tarkistus jäivät kehittäjälle.
 
-- [ ] **T10 – README ja CLAUDE.md:n komennot** · AC: AC-11 · Koko: S
+- [x] **T10 – README ja CLAUDE.md:n komennot** · AC: AC-11 · Koko: S
   - Sisältö:
     - README:
       - käynnistys Dockerilla (`docker compose up --build` → `http://localhost:8000`)
@@ -159,6 +159,11 @@ Huomioita:
     - CLAUDE.md: komentotaulukko (`npm run test`, `npm run lint`, `npm run typecheck`, `npm run types`, `npm run check`, `npm run dev`, `npm run setup`, `docker compose up --build`).
   - Tiedostot: `README.md`, `CLAUDE.md`
   - Tarkistus: `npm run check` menee läpi. Käsin: README:n ohjeet kokeillaan sellaisinaan, ja demolinkki aukeaa.
+  - Toteutettu 2026-12-02: `README.md` ja `CLAUDE.md` (vain Komennot-osio).
+    - README:n osiot: Demo (https://sijaisapu.onrender.com ja ilmaisversion rajoitukset), Käynnistys Dockerilla, Käynnistys ilman Dockeria (Node 24, uv, `setup` ja `dev`), Kehityskomennot ja Lisätietoa.
+    - Demolinkki tarkistettiin curlilla: `/api/health` palauttaa 200 `{"status":"ok","database":"ok"}`, `/` palauttaa HTML:n, `/api/meta` demopäivän 2026-12-08 ja `/api/olematon` JSON-muotoisen 404:n.
+    - README:n komennot `setup`, `test`, `lint`, `typecheck`, `types` ja `check` ajettiin: kaikki exit 0, `check` 16 passed. Ne eivät muuttaneet tiedostoja.
+    - `dev` ja `docker compose up --build` kokeiltiin T6:ssa ja T7:ssä.
 
 <!-- Toteutusmerkintä lisätään ruksitun tehtävän alle, esim.:
   - Toteutettu 2026-12-03: muutetut tiedostot …, testit 12 passed

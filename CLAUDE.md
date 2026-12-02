@@ -49,15 +49,18 @@ Kehitys etenee jokaisessa ominaisuudessa vaiheittain, ja kehittäjä hyväksyy j
 
 ## Komennot
 
-Täydennetään specissä 000, kun projektin runko on tehty.
+Ajetaan repon juuressa.
 
 | Tarkoitus | Komento |
 |---|---|
-| Backendin testit | (tulossa) |
-| Backendin lint | (tulossa) |
-| Frontendin lint ja tyyppitarkistus | (tulossa) |
-| API-tyyppien generointi | (tulossa) |
-| Koko sovellus Dockerilla | `docker compose up --build` |
+| Riippuvuuksien asennus (uv ja npm) | `npm run setup` |
+| Kehityspalvelimet (backend :8000 ja frontend :5173) | `npm run dev` |
+| Backendin testit (pytest) | `npm run test` |
+| Lint (ruff check, ruff format --check ja ESLint) | `npm run lint` |
+| Frontendin tyyppitarkistus (tsc) | `npm run typecheck` |
+| API-tyyppien generointi | `npm run types` |
+| Kaikki tarkistukset (lint, typecheck, types:check ja test). Sama ajetaan CI:ssä. | `npm run check` |
+| Koko sovellus Dockerilla (http://localhost:8000) | `docker compose up --build` |
 
 ## Valmiin tehtävän määritelmä
 
