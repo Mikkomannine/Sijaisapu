@@ -5,7 +5,7 @@ Coordinates are approximate centres of postal code areas, not addresses (plan ch
 
 from dataclasses import dataclass
 
-from app.seed.scenario import LAURA_NAME, SARI_NAME
+from app.seed.scenario import LAURA_NAME, MARKO_NAME, SARI_NAME
 
 
 @dataclass(frozen=True)
@@ -62,14 +62,16 @@ CLEANERS = (
     CleanerSpec(
         LAURA_NAME, "Kerava", ("Kerava", "Tikkurila", "Koivukylä", "Nurmijärvi", "Rajamäki")
     ),
-    CleanerSpec(SARI_NAME, "Lauttasaari", ("Lauttasaari", "Töölö", "Munkkiniemi")),
+    # Sari lives in Munkkiniemi, so her route home → office → Lauttasaari fits the travel limit
+    # (spec 002, change M-1).
+    CleanerSpec(SARI_NAME, "Munkkiniemi", ("Lauttasaari", "Töölö", "Munkkiniemi")),
     CleanerSpec("Anna M.", "Kallio", ("Kallio", "Töölö", "Herttoniemi")),
     CleanerSpec("Jussi R.", "Herttoniemi", ("Herttoniemi", "Vuosaari", "Kallio"), no_pets=True),
     CleanerSpec("Elina V.", "Vuosaari", ("Vuosaari", "Hakunila", "Malmi")),
     CleanerSpec("Tiina P.", "Malmi", ("Malmi", "Kannelmäki", "Tikkurila")),
     CleanerSpec("Olli S.", "Kannelmäki", ("Kannelmäki", "Pitäjänmäki", "Myyrmäki")),
     CleanerSpec("Hanna J.", "Myyrmäki", ("Myyrmäki", "Kannelmäki", "Leppävaara"), no_pets=True),
-    CleanerSpec("Marko N.", "Leppävaara", ("Leppävaara", "Tapiola", "Pitäjänmäki")),
+    CleanerSpec(MARKO_NAME, "Leppävaara", ("Leppävaara", "Tapiola", "Pitäjänmäki")),
     CleanerSpec("Leena A.", "Tapiola", ("Tapiola", "Matinkylä", "Lauttasaari")),
     CleanerSpec("Petra L.", "Matinkylä", ("Matinkylä", "Espoon keskus", "Tapiola")),
     CleanerSpec("Ville E.", "Tikkurila", ("Tikkurila", "Hakunila", "Kerava")),

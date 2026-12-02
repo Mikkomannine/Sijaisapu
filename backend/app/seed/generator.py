@@ -186,7 +186,9 @@ def _random_customer(
 def _build_customer_plans(rng: random.Random) -> list[CustomerPlan]:
     patterns = _assign_patterns(rng)
     cleaner_ids = {spec.name: i for i, spec in enumerate(CLEANERS, start=1)}
-    scenario_by_slot = {c.slot: c for c in scenario.SCENARIO_CUSTOMERS}
+    scenario_by_slot = {
+        c.slot: c for c in (*scenario.SCENARIO_CUSTOMERS, *scenario.SUPPORTING_CUSTOMERS)
+    }
     occurrences = dict.fromkeys(PATTERNS, 0)
     plans: list[CustomerPlan] = []
 

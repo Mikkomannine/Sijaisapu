@@ -20,7 +20,7 @@ Huomioita:
 
 ## Tehtävät
 
-- [ ] **T1 – Esimerkkidatan säätö (M-1)** · AC: edellytys AC-24–AC-27 · Koko: S
+- [x] **T1 – Esimerkkidatan säätö (M-1)** · AC: edellytys AC-24–AC-27 · Koko: S
   - Sisältö designin kohdan "Esimerkkidatan säätö" mukaan:
     - Sari T.:n kotialue Munkkiniemi
     - `MARKO_NAME` ja `SUPPORTING_CUSTOMERS` (Koti Pitkänen, ti 9.00–12.30)
@@ -29,6 +29,7 @@ Huomioita:
   - Testit: ei uusia testejä. Specin 001 testit (`test_seed.py`, `test_api_demo.py`) varmistavat, että data on yhä eheä. Skenaarion vaikutus testataan T8:ssa.
   - Tiedostot: `backend/app/seed/reference.py`, `backend/app/seed/scenario.py`, `backend/app/seed/generator.py`
   - Tarkistus: `npm run check` menee läpi. Lisäksi tulostetaan käsin `build_seed_data()`:sta Sari T.:n kotialue (Munkkiniemi), Marko N.:n keikat ti 8.12. (vain 9.00–12.30 Pitäjänmäellä), Ville E.:n keikat ke 9.12. (ei yhtään) ja keikkojen määrä (analyysissä 956).
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/seed/reference.py`, `backend/app/seed/scenario.py` ja `backend/app/seed/generator.py`. Testit: ei uusia. `npm run check` exit 0 (69 passed). Käsin: Sari T.:n kotialue on Munkkiniemi, Marko N.:lla ti 8.12. on vain Koti Pitkänen 9.00 (210 min, Pitäjänmäki), Ville E.:llä ke 9.12. ei keikkoja, ja ti 8.12. iltapäivällä keikka on kaikilla muilla paitsi Markolla. Asiakkaita on 170 ja keikkoja 956.
 
 - [ ] **T2 – Matka-aika-arvio** · AC: AC-1, AC-2 · Koko: S
   - Sisältö: `Point`, `haversine_km`, `minutes_for_distance` (pyöristys kuuteen desimaaliin ennen `ceil`-kutsua), `TravelEstimator` (Protocol) ja `DemoTravelEstimator`.

@@ -11,12 +11,14 @@ from app.domain.enums import AccessType
 
 LAURA_NAME = "Laura K."
 SARI_NAME = "Sari T."
+MARKO_NAME = "Marko N."
 
 # Surnames that are not in reference.SURNAMES, so the names are unique.
 LAUTTASAARI_CUSTOMER_NAME = "Koti Saarela"
 LEPPAVAARA_CUSTOMER_NAME = "Koti Lehtimäki"
 KERAVA_CUSTOMER_NAME = "Koti Keränen"
 NURMIJARVI_CUSTOMER_NAME = "Koti Nurminen"
+PITAJANMAKI_CUSTOMER_NAME = "Koti Pitkänen"
 
 # Weekdays as date.weekday() returns them.
 TUESDAY = 1
@@ -82,6 +84,37 @@ SCENARIO_CUSTOMERS = (
     ),
 )
 
+# Customers that set up the substitute choices of spec 002 (change M-1). Not Laura's, so they
+# are kept apart from SCENARIO_CUSTOMERS. Weekly, no pets, the slot's cleaner is the regular one.
+SUPPORTING_CUSTOMERS = (
+    # Marko's long Tuesday morning: he is free at 12.30 + 30 min break and reaches the
+    # Leppävaara customer at 13.15 (+45 min, spec 002 AC-25). Ends later than slot A allows.
+    ScenarioCustomer(
+        name=PITAJANMAKI_CUSTOMER_NAME,
+        area="Pitäjänmäki",
+        street_address="Vaahterakuja 4",
+        access_type=AccessType.KEYBOX,
+        slot=(MARKO_NAME, TUESDAY, SLOT_A),
+        start_time=time(9, 0),
+        duration_min=210,
+    ),
+)
+
+# Everyone except Laura and Marko has a weekly job on Tuesday afternoons, so nobody else can
+# take the Leppävaara customer (spec 002 AC-25, change M-1).
+_BUSY_ON_TUESDAY_AFTERNOON = (
+    SARI_NAME,
+    "Anna M.",
+    "Jussi R.",
+    "Elina V.",
+    "Tiina P.",
+    "Olli S.",
+    "Hanna J.",
+    "Leena A.",
+    "Petra L.",
+    "Ville E.",
+)
+
 # Slots whose rotation pattern is fixed before the random fill.
 LOCKED_PATTERNS: dict[SlotKey, str] = {
     **{customer.slot: "W" for customer in SCENARIO_CUSTOMERS},
@@ -89,6 +122,13 @@ LOCKED_PATTERNS: dict[SlotKey, str] = {
     (LAURA_NAME, THURSDAY, SLOT_A): "W",
     # Sari is free on Tuesday mornings (main path).
     (SARI_NAME, TUESDAY, SLOT_A): "____",
+    # Spec 002, change M-1.
+    **{customer.slot: "W" for customer in SUPPORTING_CUSTOMERS},
+    (MARKO_NAME, TUESDAY, SLOT_B): "____",
+    **{(name, TUESDAY, SLOT_B): "W" for name in _BUSY_ON_TUESDAY_AFTERNOON},
+    # Ville is free on Wednesday, so the Kerava customer has a suitable candidate (M-2).
+    ("Ville E.", WEDNESDAY, SLOT_A): "____",
+    ("Ville E.", WEDNESDAY, SLOT_B): "____",
 }
 
 # Sari has visited the Lauttasaari customer exactly three times, on the Tuesdays of history
