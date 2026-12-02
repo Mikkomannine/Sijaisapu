@@ -42,7 +42,7 @@ Huomioita:
   - Tarkistus: `npm run test` ja `npm run lint` menevät läpi. `npm run dev:api` → `curl localhost:8000/api/health` palauttaa 200.
   - Toteutettu 2026-12-02: kaikki listatut tiedostot. Testit: 6 passed (lisäksi `test_e1_health_503_documented_in_openapi`; AC-8:n testit ajettu myös käänteisessä järjestyksessä). ruff OK. Käsin: `uvicorn` → `/api/health` palauttaa 200 `{"status":"ok","database":"ok"}`, ja `backend/data/sijaisapu.db` syntyy käynnistyksessä.
 
-- [ ] **T3 – Frontendin tarjoilu ja SPA-fallback** · AC: AC-2 (backend), AC-3, E3, E4 · Koko: M
+- [x] **T3 – Frontendin tarjoilu ja SPA-fallback** · AC: AC-2 (backend), AC-3, E3, E4 · Koko: M
   - Sisältö:
     - `mount_frontend(app, dist_dir)`, jossa on yksi catch-all-reitti
     - `api/`-polut saavat JSON-muotoisen 404:n
@@ -52,6 +52,7 @@ Huomioita:
   - Testit ensin: `test_ac2_root_serves_frontend_index`, `test_ac3_unknown_frontend_route_serves_index`, `test_ac3_existing_asset_served_as_file`, `test_ac3_unknown_api_path_returns_json_404`, `test_ac3_path_traversal_does_not_leak_files` ja `test_e4_api_and_docs_work_without_frontend_build`
   - Tiedostot: `backend/app/spa.py`, `backend/app/main.py`, `backend/app/config.py`, `backend/tests/conftest.py`, `backend/tests/test_api_spa.py`
   - Tarkistus: `npm run test` ja `npm run lint` menevät läpi.
+  - Toteutettu 2026-12-02: kaikki listatut tiedostot. Testit: 15 passed (T3:n testit 9, kun parametrisoinnit lasketaan). ruff OK. Mutaatiotarkistus: kun polkusuojaus poistetaan, polkujen ohitustesti kaatuu. Käsin: palvelin väliaikaisella `FRONTEND_DIST`-hakemistolla → `/` ja `/jono` palauttavat HTML:n, `/assets/a.js` palauttaa JS:n, `/api/olematon` palauttaa JSON-muotoisen 404:n ja `/api/health` palauttaa 200.
 
 - [ ] **T4 – Frontendin runko ja `npm run dev`** · AC: AC-7 (osin) · Koko: M
   - Sisältö:

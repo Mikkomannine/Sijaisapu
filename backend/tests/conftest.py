@@ -11,8 +11,8 @@ from app.main import create_app
 
 @pytest.fixture
 def settings() -> Settings:
-    """Settings for an isolated test app: in-memory database."""
-    return Settings(database_url="sqlite://")
+    """Settings for an isolated test app: in-memory database, no frontend build."""
+    return Settings(database_url="sqlite://", frontend_dist=None)
 
 
 @pytest.fixture

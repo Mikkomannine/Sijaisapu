@@ -11,13 +11,21 @@ APP_NAME = "Sijaisapu"
 DEMO_DATE = date(2026, 12, 8)
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+REPO_DIR = BACKEND_DIR.parent
 DEFAULT_DATABASE_URL = f"sqlite:///{(BACKEND_DIR / 'data' / 'sijaisapu.db').as_posix()}"
+DEFAULT_FRONTEND_DIST = REPO_DIR / "frontend" / "dist"
 
 
 @dataclass(frozen=True)
 class Settings:
     database_url: str = DEFAULT_DATABASE_URL
+    # Folder of the built frontend. None or a missing folder means the frontend is not served.
+    frontend_dist: Path | None = DEFAULT_FRONTEND_DIST
 
 
 def load_settings() -> Settings:
-    return Settings(database_url=os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL))
+    frontend_dist = os.environ.get("FRONTEND_DIST")
+    return Settings(
+        database_url=os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL),
+        frontend_dist=Path(frontend_dist) if frontend_dist else DEFAULT_FRONTEND_DIST,
+    )

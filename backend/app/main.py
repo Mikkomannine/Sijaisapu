@@ -8,6 +8,7 @@ from sqlalchemy.engine import make_url
 from app.api import api_router
 from app.config import APP_NAME, Settings, load_settings
 from app.db.session import is_in_memory_sqlite, make_engine, make_session_factory
+from app.spa import mount_frontend
 
 
 def _ensure_sqlite_directory(database_url: str) -> None:
@@ -30,6 +31,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.settings = settings
     app.state.session_factory = make_session_factory(engine)
     app.include_router(api_router)
+    mount_frontend(app, settings.frontend_dist)  # after the API: catch-all route
     return app
 
 
