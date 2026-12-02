@@ -1,0 +1,101 @@
+"""Message drafts of a confirmed substitute and their sending (spec 004, P-021, P-025)."""
+
+import datetime as dt
+
+from sqlalchemy.orm import Session
+
+from app.config import OFFICE_AREA
+from app.domain.assignment import JobErrorCode
+from app.domain.enums import JobStatus, RecipientType
+from app.domain.events import AuditAction
+from app.domain.messages import cleaner_message, customer_message
+from app.models import Cleaner, Customer, Job
+from app.notifications.sender import NotificationSender, OutgoingMessage
+from app.services.assignment import _job_not_found, _visit_info
+from app.services.audit import add_event
+from app.services.errors import JobError
+from app.services.schedule import _job_views
+from app.services.views import JobMessagesView, MessageDraft, SentMessages
+
+
+def _reassigned_job(session: Session, job_id: int) -> Job:
+    job = session.get(Job, job_id)
+    if job is None:
+        raise _job_not_found()
+    if job.status != JobStatus.REASSIGNED or job.assigned_cleaner_id is None:
+        raise JobError(JobErrorCode.JOB_NOT_REASSIGNED, "Keikalle ei ole vahvistettu sijaista.")
+    return job
+
+
+def _drafts(session: Session, job: Job) -> tuple[MessageDraft, MessageDraft]:
+    """Customer first, then the substitute, from the job's current data (AC-16)."""
+    customer = session.get(Customer, job.customer_id)
+    cleaner = session.get(Cleaner, job.assigned_cleaner_id)
+    assert customer is not None and cleaner is not None  # foreign keys, checked status
+    visit = _visit_info(job, customer)
+    return (
+        MessageDraft(
+            recipient_type=RecipientType.CUSTOMER,
+            recipient_id=customer.id,
+            recipient_name=customer.name,
+            text=customer_message(visit, cleaner.name),
+        ),
+        MessageDraft(
+            recipient_type=RecipientType.CLEANER,
+            recipient_id=cleaner.id,
+            recipient_name=cleaner.name,
+            text=cleaner_message(visit, office_area=OFFICE_AREA),
+        ),
+    )
+
+
+def get_job_messages(session: Session, job_id: int) -> JobMessagesView:
+    """Drafts of a confirmed job (AC-16, AC-17). Never writes."""
+    job = _reassigned_job(session, job_id)
+    return JobMessagesView(
+        job=_job_views(session, Job.id == job_id)[0],
+        sent_at=job.messages_sent_at,
+        messages=_drafts(session, job),
+    )
+
+
+def send_job_messages(
+    session: Session, job_id: int, sender: NotificationSender, *, now: dt.datetime
+) -> SentMessages:
+    """Sends both drafts through the sender. All or nothing (AC-18, AC-19, E6)."""
+    job = _reassigned_job(session, job_id)
+    if job.messages_sent_at is not None:
+        raise JobError(JobErrorCode.MESSAGES_ALREADY_SENT, "Keikan viestit on jo lähetetty.")
+
+    drafts = _drafts(session, job)
+    try:
+        for draft in drafts:
+            sender.send(
+                OutgoingMessage(
+                    job_id=job.id,
+                    recipient_type=draft.recipient_type,
+                    recipient_id=draft.recipient_id,
+                    text=draft.text,
+                ),
+                now=now,
+            )
+        # The job's status does not change, so neither does its version.
+        job.messages_sent_at = now
+        add_event(
+            session,
+            AuditAction.MESSAGES_SENT,
+            now=now,
+            job_id=job.id,
+            details={
+                "customer_name": drafts[0].recipient_name,
+                "recipients": [
+                    {"type": d.recipient_type, "id": d.recipient_id, "name": d.recipient_name}
+                    for d in drafts
+                ],
+            },
+        )
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    return SentMessages(sent_at=now, messages=drafts)

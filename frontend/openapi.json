@@ -398,6 +398,130 @@
         }
       }
     },
+    "/api/jobs/{job_id}/messages": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Read Job Messages",
+        "description": "Message drafts of a confirmed job: customer first, then the substitute. Read only.",
+        "operationId": "read_job_messages_api_jobs__job_id__messages_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobMessagesResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "JOB_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "JOB_NOT_REASSIGNED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Send Messages",
+        "description": "Sends the drafts through the NotificationSender; the demo stores them in the message log.\n\nAll or nothing: a failing sender leaves no message, timestamp or event (E6).",
+        "operationId": "send_messages_api_jobs__job_id__messages_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesSentResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "JOB_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "JOB_NOT_REASSIGNED or MESSAGES_ALREADY_SENT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/events": {
       "get": {
         "tags": [
@@ -1249,6 +1373,39 @@
         "title": "JobErrorResponse",
         "description": "Business error of a job action (P-024)."
       },
+      "JobMessagesResponse": {
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/JobDetail"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageDraftOut"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job",
+          "sent_at",
+          "messages"
+        ],
+        "title": "JobMessagesResponse"
+      },
       "JobStatus": {
         "type": "string",
         "enum": [
@@ -1354,6 +1511,55 @@
         ],
         "title": "JobSummary"
       },
+      "MessageDraftOut": {
+        "properties": {
+          "recipient_type": {
+            "$ref": "#/components/schemas/RecipientType"
+          },
+          "recipient_id": {
+            "type": "integer",
+            "title": "Recipient Id"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipient_type",
+          "recipient_id",
+          "recipient_name",
+          "text"
+        ],
+        "title": "MessageDraftOut"
+      },
+      "MessagesSentResponse": {
+        "properties": {
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sent At"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageDraftOut"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent_at",
+          "messages"
+        ],
+        "title": "MessagesSentResponse"
+      },
       "MetaResponse": {
         "properties": {
           "app_name": {
@@ -1372,6 +1578,14 @@
           "demo_date"
         ],
         "title": "MetaResponse"
+      },
+      "RecipientType": {
+        "type": "string",
+        "enum": [
+          "CUSTOMER",
+          "CLEANER"
+        ],
+        "title": "RecipientType"
       },
       "ScoreFactorOut": {
         "properties": {

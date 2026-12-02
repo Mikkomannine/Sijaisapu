@@ -7,12 +7,15 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.domain.assignment import JobErrorCode
+from app.notifications.sender import DemoOutbox, NotificationSender
 from app.schemas.assignment import AssignRequest
 from app.schemas.candidates import CandidatesResponse
 from app.schemas.common import JobErrorResponse
 from app.schemas.jobs import JobDetail
+from app.schemas.messages import JobMessagesResponse, MessagesSentResponse
 from app.services.assignment import assign_substitute, get_candidates
 from app.services.errors import JobError
+from app.services.messages import get_job_messages, send_job_messages
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -99,3 +102,54 @@ def assign_job(
     except JobError as error:
         return _error_response(error)
     return JobDetail.model_validate(job)
+
+
+def get_notification_sender(db: Annotated[Session, Depends(get_db)]) -> NotificationSender:
+    """The demo sender writes to the message log in the request's session (P-025)."""
+    return DemoOutbox(db)
+
+
+_MESSAGES_ERRORS: dict[int | str, dict[str, Any]] = {
+    **_NOT_FOUND,
+    409: {"model": JobErrorResponse, "description": "JOB_NOT_REASSIGNED"},
+}
+
+
+@router.get("/{job_id}/messages", response_model=JobMessagesResponse, responses=_MESSAGES_ERRORS)
+def read_job_messages(
+    job_id: int, db: Annotated[Session, Depends(get_db)]
+) -> JobMessagesResponse | JSONResponse:
+    """Message drafts of a confirmed job: customer first, then the substitute. Read only."""
+    try:
+        view = get_job_messages(db, job_id)
+    except JobError as error:
+        return _error_response(error)
+    return JobMessagesResponse.model_validate(view)
+
+
+@router.post(
+    "/{job_id}/messages",
+    status_code=201,
+    response_model=MessagesSentResponse,
+    responses={
+        **_NOT_FOUND,
+        409: {
+            "model": JobErrorResponse,
+            "description": "JOB_NOT_REASSIGNED or MESSAGES_ALREADY_SENT",
+        },
+    },
+)
+def send_messages(
+    job_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    sender: Annotated[NotificationSender, Depends(get_notification_sender)],
+) -> MessagesSentResponse | JSONResponse:
+    """Sends the drafts through the NotificationSender; the demo stores them in the message log.
+
+    All or nothing: a failing sender leaves no message, timestamp or event (E6).
+    """
+    try:
+        sent = send_job_messages(db, job_id, sender, now=_utc_now())
+    except JobError as error:
+        return _error_response(error)
+    return MessagesSentResponse.model_validate(sent)

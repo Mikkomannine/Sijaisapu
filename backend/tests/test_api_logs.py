@@ -232,3 +232,33 @@ def test_ac22_assign_event_details(client: TestClient) -> None:
         "Marko N. vahvistettu sijaiseksi: Koti Lehtimäki (Leppävaara) ti 8.12.2026 klo 13.15. "
         "Alkamisaika siirtyi (suunniteltu klo 12.30). Oven avaus varmistettu asiakkaalta."
     )
+
+
+def test_ac22_messages_event(client: TestClient) -> None:
+    record_laura_absence(client)
+    job_id = job_by_customer(client, scenario.LAUTTASAARI_CUSTOMER_NAME, TUESDAY)
+    sari_id = cleaner_by_name(client, scenario.SARI_NAME)
+    assign = client.post(f"/api/jobs/{job_id}/assign", json={"cleaner_id": sari_id})
+    assert assign.status_code == 200, assign.text
+
+    response = client.post(f"/api/jobs/{job_id}/messages")
+
+    assert response.status_code == 201, response.text
+    events = _events(client)
+    assert [e["action"] for e in events] == ["MESSAGES_SENT", "JOB_ASSIGNED", "ABSENCE_RECORDED"]
+    event = events[0]
+    assert (event["job_id"], event["customer_name"]) == (
+        job_id,
+        scenario.LAUTTASAARI_CUSTOMER_NAME,
+    )
+    customer_id = assign.json()["customer_id"]
+    assert event["details"] == {
+        "customer_name": scenario.LAUTTASAARI_CUSTOMER_NAME,
+        "recipients": [
+            {"type": "CUSTOMER", "id": customer_id, "name": scenario.LAUTTASAARI_CUSTOMER_NAME},
+            {"type": "CLEANER", "id": sari_id, "name": scenario.SARI_NAME},
+        ],
+    }
+    assert event["description"] == (
+        "Viestit lähetetty: Koti Saarela (asiakas) ja Sari T. (sijainen)."
+    )

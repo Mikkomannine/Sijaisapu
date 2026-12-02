@@ -184,6 +184,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Job Messages
+         * @description Message drafts of a confirmed job: customer first, then the substitute. Read only.
+         */
+        get: operations["read_job_messages_api_jobs__job_id__messages_get"];
+        put?: never;
+        /**
+         * Send Messages
+         * @description Sends the drafts through the NotificationSender; the demo stores them in the message log.
+         *
+         *     All or nothing: a failing sender leaves no message, timestamp or event (E6).
+         */
+        post: operations["send_messages_api_jobs__job_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -544,6 +570,14 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /** JobMessagesResponse */
+        JobMessagesResponse: {
+            job: components["schemas"]["JobDetail"];
+            /** Sent At */
+            sent_at: string | null;
+            /** Messages */
+            messages: components["schemas"]["MessageDraftOut"][];
+        };
         /**
          * JobStatus
          * @enum {string}
@@ -587,6 +621,26 @@ export interface components {
             /** Assigned Cleaner Name */
             assigned_cleaner_name: string | null;
         };
+        /** MessageDraftOut */
+        MessageDraftOut: {
+            recipient_type: components["schemas"]["RecipientType"];
+            /** Recipient Id */
+            recipient_id: number;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Text */
+            text: string;
+        };
+        /** MessagesSentResponse */
+        MessagesSentResponse: {
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /** Messages */
+            messages: components["schemas"]["MessageDraftOut"][];
+        };
         /** MetaResponse */
         MetaResponse: {
             /** App Name */
@@ -597,6 +651,11 @@ export interface components {
              */
             demo_date: string;
         };
+        /**
+         * RecipientType
+         * @enum {string}
+         */
+        RecipientType: "CUSTOMER" | "CLEANER";
         /** ScoreFactorOut */
         ScoreFactorOut: {
             key: components["schemas"]["FactorKey"];
@@ -934,6 +993,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+        };
+    };
+    read_job_messages_api_jobs__job_id__messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobMessagesResponse"];
+                };
+            };
+            /** @description JOB_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+            /** @description JOB_NOT_REASSIGNED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_messages_api_jobs__job_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagesSentResponse"];
+                };
+            };
+            /** @description JOB_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+            /** @description JOB_NOT_REASSIGNED or MESSAGES_ALREADY_SENT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

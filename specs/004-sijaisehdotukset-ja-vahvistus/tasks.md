@@ -162,7 +162,20 @@ Huomioita:
   - Tiedostot: `backend/tests/test_api_assign.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_api_assign.py` ja `npm run check` menevät läpi.
 
-- [ ] **T8 – Viestiluonnokset ja lähetys `GET`/`POST /api/jobs/{id}/messages`** · AC: AC-16 (API), AC-17, AC-18, AC-19, AC-22 (lähetys) · Koko: M
+- [x] **T8 – Viestiluonnokset ja lähetys `GET`/`POST /api/jobs/{id}/messages`** · AC: AC-16 (API), AC-17, AC-18, AC-19, AC-22 (lähetys) · Koko: M
+  - *Toteutettu 2026-12-02.* Tiedostot:
+    - uudet: `backend/app/notifications/__init__.py`, `backend/app/notifications/sender.py`, `backend/app/services/messages.py`, `backend/app/schemas/messages.py` ja `backend/tests/test_api_messages.py`
+    - muutetut: `backend/app/services/views.py`, `backend/app/api/jobs.py`, `backend/tests/helpers.py` ja `backend/tests/test_api_logs.py`
+    - generoidut tyypit.
+  - Sijaisen viesti saa toimiston alueen parametrina `office_area=OFFICE_AREA` (M-3). Lähettäjän poikkeus ei muutu vastaukseksi reitissä: palvelu tekee rollbackin, ja FastAPI palauttaa 500.
+  - Testit:
+    - `test_api_messages.py`:
+      - designin testit `test_ac16_drafts_after_assign`, `test_ac17_messages_need_reassigned_job` (GET ja POST), `test_ac17_unknown_job_is_404` (GET ja POST), `test_ac18_send_stores_messages_via_demo_outbox`, `test_ac18_sender_can_be_replaced`, `test_send_failure_rolls_back` ja `test_ac19_second_send_rejected`
+      - lisäksi `test_ac16_drafts_with_moved_start_time` (Leppävaara: "klo 12.30 → klo 13.15" ja kuittausrivi)
+      - E6:ssa kaksi tapausta: ensimmäinen lähetys kaatuu, tai ensimmäinen viesti tallentuu `DemoOutbox`iin ja toinen kaatuu.
+    - `test_api_logs.py`: `test_ac22_messages_event`.
+  - Mutaatiotarkistus: kun palveluun lisättiin väliaikaisesti commit jokaisen viestin jälkeen, osittaisen lähetyksen testi kaatui. Tiedosto palautettiin.
+  - Tulokset: `pytest tests/test_api_messages.py tests/test_api_logs.py` 19 passed. `npm run check` exit 0 (380 passed).
   - Sisältö:
     - `notifications/__init__.py` ja `notifications/sender.py` (uusia): `OutgoingMessage`, `NotificationSender` (Protocol), `DemoOutbox` (lisää rivin sessioon, ei committia) ja `DEMO_CHANNEL = "Demo"`
     - `MessageDraft`, `JobMessagesView` ja `SentMessages` (`services/views.py`)

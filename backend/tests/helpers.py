@@ -1,6 +1,6 @@
 """Test helpers shared by several test modules."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Base, Cleaner, Customer, Job
+from app.notifications.sender import OutgoingMessage
 from app.seed import scenario
 
 # Laura's absence in the main scenario (spec 002 AC-24, spec 004 AC-24).
@@ -57,3 +58,16 @@ def job_by_customer(client: TestClient, customer_name: str, day: date) -> int:
 def cleaner_by_name(client: TestClient, name: str) -> int:
     with app_session(client) as session:
         return session.scalars(select(Cleaner.id).where(Cleaner.name == name)).one()
+
+
+class RecordingSender:
+    """A NotificationSender that keeps the messages in a list; can be set to fail (AC-18, E6)."""
+
+    def __init__(self, *, fail: bool = False) -> None:
+        self.sent: list[OutgoingMessage] = []
+        self.fail = fail
+
+    def send(self, message: OutgoingMessage, *, now: datetime) -> None:
+        if self.fail:
+            raise RuntimeError("sending failed")
+        self.sent.append(message)

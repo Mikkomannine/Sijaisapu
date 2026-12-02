@@ -4,7 +4,7 @@ import datetime as dt
 from dataclasses import dataclass
 from typing import Any
 
-from app.domain.enums import AccessType, JobStatus
+from app.domain.enums import AccessType, JobStatus, RecipientType
 from app.domain.selection_models import Exclusion, ScoreFactor
 from app.models import Absence
 
@@ -107,3 +107,26 @@ class CandidatesView:
     key_holder_name: str | None
     candidates: tuple[CandidateView, ...]
     excluded: tuple[Exclusion, ...]
+
+
+@dataclass(frozen=True)
+class MessageDraft:
+    recipient_type: RecipientType
+    recipient_id: int
+    recipient_name: str
+    text: str
+
+
+@dataclass(frozen=True)
+class JobMessagesView:
+    """Drafts of a confirmed job: customer first, then the substitute (AC-16)."""
+
+    job: JobView
+    sent_at: dt.datetime | None
+    messages: tuple[MessageDraft, ...]
+
+
+@dataclass(frozen=True)
+class SentMessages:
+    sent_at: dt.datetime
+    messages: tuple[MessageDraft, ...]
