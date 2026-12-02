@@ -210,6 +210,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/door-question": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Door Question To Customer
+         * @description Asks the customer whether they can open the door at the candidate's arrival (P2).
+         *
+         *     The job does not change. The confirmation can also be given without the question (AC-20).
+         */
+        post: operations["send_door_question_to_customer_api_jobs__job_id__door_question_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -222,6 +244,26 @@ export interface paths {
          * @description Audit log, newest first, with a Finnish description of each event.
          */
         get: operations["read_events_api_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Notifications
+         * @description Message log, newest first, with the job and the name of the recipient.
+         */
+        get: operations["read_notifications_api_notifications_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -459,6 +501,11 @@ export interface components {
             /** Jobs */
             jobs: number;
         };
+        /** DoorQuestionRequest */
+        DoorQuestionRequest: {
+            /** Cleaner Id */
+            cleaner_id: number;
+        };
         /** ErrorResponse */
         ErrorResponse: {
             /** Detail */
@@ -650,6 +697,39 @@ export interface components {
              * Format: date
              */
             demo_date: string;
+        };
+        /** NotificationOut */
+        NotificationOut: {
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Channel */
+            channel: string;
+            /** Message */
+            message: string;
+            /** Job Id */
+            job_id: number;
+            /** Customer Name */
+            customer_name: string;
+            /**
+             * Job Date
+             * Format: date
+             */
+            job_date: string;
+            /**
+             * Job Start Time
+             * Format: time
+             */
+            job_start_time: string;
+            recipient_type: components["schemas"]["RecipientType"];
+            /** Recipient Id */
+            recipient_id: number;
+            /** Recipient Name */
+            recipient_name: string | null;
         };
         /**
          * RecipientType
@@ -1095,6 +1175,59 @@ export interface operations {
             };
         };
     };
+    send_door_question_to_customer_api_jobs__job_id__door_question_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoorQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagesSentResponse"];
+                };
+            };
+            /** @description JOB_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+            /** @description JOB_NOT_ACTIONABLE or CANDIDATE_NOT_AVAILABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+            /** @description CLEANER_NOT_FOUND, CLEANER_INACTIVE, CLEANER_ALREADY_ASSIGNED or DOOR_CONFIRMATION_NOT_REQUIRED. A malformed request (wrong type, unknown field) gets FastAPI's validation error with a list detail instead. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+        };
+    };
     read_events_api_events_get: {
         parameters: {
             query?: never;
@@ -1111,6 +1244,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditEventOut"][];
+                };
+            };
+        };
+    };
+    read_notifications_api_notifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationOut"][];
                 };
             };
         };

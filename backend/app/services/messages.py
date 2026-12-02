@@ -2,20 +2,21 @@
 
 import datetime as dt
 
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, func, select
+from sqlalchemy.orm import Session, aliased
 
 from app.config import OFFICE_AREA
 from app.domain.assignment import JobErrorCode
 from app.domain.enums import JobStatus, RecipientType
 from app.domain.events import AuditAction
 from app.domain.messages import cleaner_message, customer_message
-from app.models import Cleaner, Customer, Job
+from app.models import Cleaner, Customer, Job, Notification
 from app.notifications.sender import NotificationSender, OutgoingMessage
 from app.services.assignment import _job_not_found, _visit_info
 from app.services.audit import add_event
 from app.services.errors import JobError
 from app.services.schedule import _job_views
-from app.services.views import JobMessagesView, MessageDraft, SentMessages
+from app.services.views import JobMessagesView, MessageDraft, NotificationView, SentMessages
 
 
 def _reassigned_job(session: Session, job_id: int) -> Job:
@@ -99,3 +100,51 @@ def send_job_messages(
         session.rollback()
         raise
     return SentMessages(sent_at=now, messages=drafts)
+
+
+def list_notifications(session: Session) -> list[NotificationView]:
+    """The message log, newest first; the id decides between equal times (AC-21)."""
+    recipient_customer = aliased(Customer)
+    recipient_cleaner = aliased(Cleaner)
+    rows = session.execute(
+        select(
+            Notification,
+            Customer.name,
+            Job.date,
+            Job.start_time,
+            func.coalesce(recipient_customer.name, recipient_cleaner.name),
+        )
+        .join(Job, Notification.job_id == Job.id)
+        .join(Customer, Job.customer_id == Customer.id)
+        .outerjoin(
+            recipient_customer,
+            and_(
+                Notification.recipient_type == RecipientType.CUSTOMER,
+                Notification.recipient_id == recipient_customer.id,
+            ),
+        )
+        .outerjoin(
+            recipient_cleaner,
+            and_(
+                Notification.recipient_type == RecipientType.CLEANER,
+                Notification.recipient_id == recipient_cleaner.id,
+            ),
+        )
+        .order_by(Notification.created_at.desc(), Notification.id.desc())
+    )
+    return [
+        NotificationView(
+            id=notification.id,
+            created_at=notification.created_at,
+            channel=notification.channel,
+            message=notification.message,
+            job_id=notification.job_id,
+            customer_name=customer_name,
+            job_date=job_date,
+            job_start_time=job_start_time,
+            recipient_type=notification.recipient_type,
+            recipient_id=notification.recipient_id,
+            recipient_name=recipient_name,
+        )
+        for notification, customer_name, job_date, job_start_time, recipient_name in rows
+    ]

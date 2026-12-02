@@ -522,6 +522,79 @@
         }
       }
     },
+    "/api/jobs/{job_id}/door-question": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Send Door Question To Customer",
+        "description": "Asks the customer whether they can open the door at the candidate's arrival (P2).\n\nThe job does not change. The confirmation can also be given without the question (AC-20).",
+        "operationId": "send_door_question_to_customer_api_jobs__job_id__door_question_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoorQuestionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesSentResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "JOB_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "JOB_NOT_ACTIONABLE or CANDIDATE_NOT_AVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "CLEANER_NOT_FOUND, CLEANER_INACTIVE, CLEANER_ALREADY_ASSIGNED or DOOR_CONFIRMATION_NOT_REQUIRED. A malformed request (wrong type, unknown field) gets FastAPI's validation error with a list detail instead.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/events": {
       "get": {
         "tags": [
@@ -541,6 +614,32 @@
                   },
                   "type": "array",
                   "title": "Response Read Events Api Events Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "tags": [
+          "logs"
+        ],
+        "summary": "Read Notifications",
+        "description": "Message log, newest first, with the job and the name of the recipient.",
+        "operationId": "read_notifications_api_notifications_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationOut"
+                  },
+                  "type": "array",
+                  "title": "Response Read Notifications Api Notifications Get"
                 }
               }
             }
@@ -1081,6 +1180,20 @@
         "title": "DemoResetResponse",
         "description": "Row counts of the restored seed data."
       },
+      "DoorQuestionRequest": {
+        "properties": {
+          "cleaner_id": {
+            "type": "integer",
+            "title": "Cleaner Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cleaner_id"
+        ],
+        "title": "DoorQuestionRequest"
+      },
       "ErrorResponse": {
         "properties": {
           "detail": {
@@ -1578,6 +1691,78 @@
           "demo_date"
         ],
         "title": "MetaResponse"
+      },
+      "NotificationOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "job_id": {
+            "type": "integer",
+            "title": "Job Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "job_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Job Date"
+          },
+          "job_start_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Job Start Time"
+          },
+          "recipient_type": {
+            "$ref": "#/components/schemas/RecipientType"
+          },
+          "recipient_id": {
+            "type": "integer",
+            "title": "Recipient Id"
+          },
+          "recipient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "channel",
+          "message",
+          "job_id",
+          "customer_name",
+          "job_date",
+          "job_start_time",
+          "recipient_type",
+          "recipient_id",
+          "recipient_name"
+        ],
+        "title": "NotificationOut"
       },
       "RecipientType": {
         "type": "string",

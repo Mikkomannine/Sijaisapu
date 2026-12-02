@@ -190,7 +190,14 @@ Huomioita:
   - Tiedostot: `backend/app/notifications/__init__.py` (uusi), `backend/app/notifications/sender.py` (uusi), `backend/app/services/views.py`, `backend/app/services/messages.py` (uusi), `backend/app/schemas/messages.py` (uusi), `backend/app/api/jobs.py`, generoidut tyypit, `backend/tests/helpers.py`, `backend/tests/test_api_messages.py` (uusi), `backend/tests/test_api_logs.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_api_messages.py tests/test_api_logs.py` ja `npm run check` menevät läpi.
 
-- [ ] **T9 – P2-kysymys `POST /api/jobs/{id}/door-question` ja viestiloki `GET /api/notifications`** · AC: AC-20 (API), AC-21, AC-22 (kysymys) · Koko: M
+- [x] **T9 – P2-kysymys `POST /api/jobs/{id}/door-question` ja viestiloki `GET /api/notifications`** · AC: AC-20 (API), AC-21, AC-22 (kysymys) · Koko: M
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/schemas/assignment.py`, `backend/app/services/assignment.py`, `backend/app/services/views.py`, `backend/app/services/messages.py`, `backend/app/schemas/messages.py`, `backend/app/api/jobs.py`, `backend/app/api/logs.py`, generoidut tyypit, `backend/tests/test_api_messages.py` ja `backend/tests/test_api_logs.py`.
+  - `send_door_question` käyttää `assignment_violation`-funktiota kuittauksen ollessa tosi ja hylkää vain koodilla `CANDIDATE_NOT_AVAILABLE`. Sen jälkeen se tarkistaa merkinnän `door_confirmation_required`. Avaimen esto ei koske kysymystä, koska P2 ja P3 eivät osu samaan ehdokkaaseen.
+  - Testit:
+    - `test_api_messages.py`: `test_ac20_door_question_sent_to_log` (teksti sama kuin ehdotusten `door_question`, keikka ennallaan, tapahtuman lisätiedot ja kuvaus, uudelleenlähetys onnistuu), `test_ac20_confirmation_without_question_allowed`, `test_ac20_door_question_not_needed` ja lisäksi `test_door_question_rejected_for_excluded_or_not_in_queue` (`JOB_NOT_ACTIONABLE` ja `CANDIDATE_NOT_AVAILABLE`, snapshot ennallaan)
+    - `test_api_logs.py`: `test_ac21_notifications_newest_first_with_fields` (4 riviä, kaikki kentät, sama aika ratkaistaan `id`:n mukaan, Leppävaaran alkamisaika 13.15) ja `test_ac21_empty_notifications`.
+    - `test_ac20_confirmation_without_question_allowed` meni läpi jo ennen toteutusta, koska T6 salli kuittauksen ilman kysymystä.
+  - Tulokset: `pytest tests/test_api_messages.py tests/test_api_logs.py` 25 passed. `npm run check` exit 0 (386 passed).
   - Sisältö:
     - `DoorQuestionRequest` (`schemas/assignment.py`, `extra="forbid"`)
     - `services/assignment.py`: `send_door_question` (`_check_target`, uudelleenlaskenta, `CANDIDATE_NOT_AVAILABLE` tai `DOOR_CONFIRMATION_NOT_REQUIRED`, sama teksti kuin ehdotuksissa, `DOOR_QUESTION_SENT`-tapahtuma, commit tai rollback). Keikka ja versio eivät muutu.

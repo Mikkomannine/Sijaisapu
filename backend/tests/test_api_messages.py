@@ -1,4 +1,4 @@
-"""Spec 004: message drafts and sending GET/POST /api/jobs/{id}/messages (AC-16-AC-19, E6)."""
+"""Spec 004: message drafts and sending GET/POST /api/jobs/{id}/messages (AC-16-AC-20, E6)."""
 
 from collections.abc import Iterator
 from datetime import date, datetime
@@ -219,4 +219,128 @@ def test_ac19_second_send_rejected(client: TestClient) -> None:
         "detail": "Keikan viestit on jo lähetetty.",
     }
     assert _notification_count(client) == 2
+    assert _snapshot(client) == before
+
+
+# T9: the door question of P2 (AC-20)
+
+
+def _door_question(client: TestClient, job_id: int, cleaner_name: str):
+    return client.post(
+        f"/api/jobs/{job_id}/door-question",
+        json={"cleaner_id": cleaner_by_name(client, cleaner_name)},
+    )
+
+
+def test_ac20_door_question_sent_to_log(client: TestClient) -> None:
+    record_laura_absence(client)
+    job_id = job_by_customer(client, scenario.LEPPAVAARA_CUSTOMER_NAME, TUESDAY)
+    candidates = client.get(f"/api/jobs/{job_id}/candidates").json()["candidates"]
+    marko = next(c for c in candidates if c["name"] == scenario.MARKO_NAME)
+    with app_session(client) as session:
+        job_before = snapshot(session)["job"]
+
+    response = _door_question(client, job_id, scenario.MARKO_NAME)
+
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["sent_at"].endswith("Z")
+    [message] = body["messages"]
+    assert (message["recipient_type"], message["recipient_name"]) == (
+        "CUSTOMER",
+        scenario.LEPPAVAARA_CUSTOMER_NAME,
+    )
+    assert message["text"] == marko["door_question"]
+    with app_session(client) as session:
+        [row] = session.scalars(select(Notification)).all()
+        assert snapshot(session)["job"] == job_before  # job and version unchanged
+    assert (row.job_id, row.recipient_type, row.channel, row.message) == (
+        job_id,
+        RecipientType.CUSTOMER,
+        DEMO_CHANNEL,
+        marko["door_question"],
+    )
+    assert row.recipient_id == message["recipient_id"]
+
+    event = client.get("/api/events").json()[0]
+    assert event["action"] == "DOOR_QUESTION_SENT"
+    assert event["job_id"] == job_id
+    assert event["details"] == {
+        "cleaner_id": marko["cleaner_id"],
+        "cleaner_name": scenario.MARKO_NAME,
+        "customer_name": scenario.LEPPAVAARA_CUSTOMER_NAME,
+        "recipients": [
+            {
+                "type": "CUSTOMER",
+                "id": message["recipient_id"],
+                "name": scenario.LEPPAVAARA_CUSTOMER_NAME,
+            }
+        ],
+    }
+    assert event["description"] == (
+        "Kysymys oven avauksesta lähetetty asiakkaalle Koti Lehtimäki (sijaisehdokas Marko N.)."
+    )
+
+    # The question can be sent again.
+    assert _door_question(client, job_id, scenario.MARKO_NAME).status_code == 201
+    assert _notification_count(client) == 2
+
+
+def test_ac20_confirmation_without_question_allowed(client: TestClient) -> None:
+    record_laura_absence(client)
+
+    job_id = _assign(
+        client, scenario.LEPPAVAARA_CUSTOMER_NAME, scenario.MARKO_NAME, door_confirmed=True
+    )
+
+    assert _notification_count(client) == 0
+    with app_session(client) as session:
+        assert session.get(Job, job_id).door_confirmed_at is not None
+
+
+def test_ac20_door_question_not_needed(client: TestClient) -> None:
+    record_laura_absence(client)
+    job_id = job_by_customer(client, scenario.LAUTTASAARI_CUSTOMER_NAME, TUESDAY)
+    before = _snapshot(client)
+
+    response = _door_question(client, job_id, scenario.SARI_NAME)
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "code": "DOOR_CONFIRMATION_NOT_REQUIRED",
+        "detail": "Oven avauksen varmistusta ei tarvita tälle ehdokkaalle.",
+    }
+    assert _snapshot(client) == before
+
+
+def test_door_question_rejected_for_excluded_or_not_in_queue(client: TestClient) -> None:
+    leppavaara = job_by_customer(client, scenario.LEPPAVAARA_CUSTOMER_NAME, TUESDAY)
+    before = _snapshot(client)
+
+    # Without the absence the job is SCHEDULED.
+    not_in_queue = _door_question(client, leppavaara, scenario.MARKO_NAME)
+
+    assert not_in_queue.status_code == 409
+    assert not_in_queue.json()["code"] == "JOB_NOT_ACTIONABLE"
+    assert _snapshot(client) == before
+
+    record_laura_absence(client)
+    response = client.post(
+        "/api/absences",
+        json={
+            "cleaner_id": cleaner_by_name(client, scenario.MARKO_NAME),
+            "start_date": TUESDAY.isoformat(),
+            "end_date": TUESDAY.isoformat(),
+        },
+    )
+    assert response.status_code == 201, response.text
+    before = _snapshot(client)
+
+    excluded = _door_question(client, leppavaara, scenario.MARKO_NAME)
+
+    assert excluded.status_code == 409
+    assert excluded.json() == {
+        "code": "CANDIDATE_NOT_AVAILABLE",
+        "detail": "Marko N. ei enää sovi keikalle: Poissa.",
+    }
     assert _snapshot(client) == before

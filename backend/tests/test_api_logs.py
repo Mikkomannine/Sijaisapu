@@ -262,3 +262,79 @@ def test_ac22_messages_event(client: TestClient) -> None:
     assert event["description"] == (
         "Viestit lähetetty: Koti Saarela (asiakas) ja Sari T. (sijainen)."
     )
+
+
+NOTIFICATION_FIELDS = {
+    "id",
+    "created_at",
+    "channel",
+    "message",
+    "job_id",
+    "customer_name",
+    "job_date",
+    "job_start_time",
+    "recipient_type",
+    "recipient_id",
+    "recipient_name",
+}
+
+
+def _notifications(client: TestClient) -> list[dict]:
+    response = client.get("/api/notifications")
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_ac21_empty_notifications(client: TestClient) -> None:
+    assert _notifications(client) == []
+
+
+def test_ac21_notifications_newest_first_with_fields(client: TestClient) -> None:
+    record_laura_absence(client)
+    sent: list[tuple[int, dict]] = []
+    for customer_name, cleaner_name, extra in [
+        (scenario.LAUTTASAARI_CUSTOMER_NAME, scenario.SARI_NAME, {}),
+        (scenario.LEPPAVAARA_CUSTOMER_NAME, scenario.MARKO_NAME, {"door_confirmed": True}),
+    ]:
+        job_id = job_by_customer(client, customer_name, TUESDAY)
+        cleaner_id = cleaner_by_name(client, cleaner_name)
+        assign = client.post(f"/api/jobs/{job_id}/assign", json={"cleaner_id": cleaner_id, **extra})
+        assert assign.status_code == 200, assign.text
+        response = client.post(f"/api/jobs/{job_id}/messages")
+        assert response.status_code == 201, response.text
+        sent.append((job_id, response.json()))
+
+    rows = _notifications(client)
+
+    assert len(rows) == 4
+    for row in rows:
+        assert set(row) == NOTIFICATION_FIELDS
+        assert row["channel"] == "Demo"
+        assert _is_utc_timestamp(row["created_at"]), row["created_at"]
+    assert [r["id"] for r in rows] == sorted((r["id"] for r in rows), reverse=True)
+    assert [r["created_at"] for r in rows] == sorted((r["created_at"] for r in rows), reverse=True)
+    # Newest first: Leppävaara's substitute and customer, then Lauttasaari's.
+    expected = [
+        (job_id, message)
+        for job_id, body in reversed(sent)
+        for message in reversed(body["messages"])
+    ]
+    assert [
+        (r["job_id"], r["recipient_type"], r["recipient_id"], r["recipient_name"], r["message"])
+        for r in rows
+    ] == [
+        (job_id, m["recipient_type"], m["recipient_id"], m["recipient_name"], m["text"])
+        for job_id, m in expected
+    ]
+    assert [r["recipient_name"] for r in rows] == [
+        scenario.MARKO_NAME,
+        scenario.LEPPAVAARA_CUSTOMER_NAME,
+        scenario.SARI_NAME,
+        scenario.LAUTTASAARI_CUSTOMER_NAME,
+    ]
+    leppavaara = rows[0]
+    assert (leppavaara["customer_name"], leppavaara["job_date"], leppavaara["job_start_time"]) == (
+        scenario.LEPPAVAARA_CUSTOMER_NAME,
+        "2026-12-08",
+        "13:15:00",
+    )

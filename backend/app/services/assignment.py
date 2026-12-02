@@ -5,17 +5,24 @@ import datetime as dt
 from sqlalchemy.orm import Session
 
 from app.domain.assignment import JobErrorCode, assignment_violation
-from app.domain.enums import JobStatus
+from app.domain.enums import JobStatus, RecipientType
 from app.domain.events import AuditAction
 from app.domain.messages import VisitInfo, door_question_message
 from app.domain.rules import DEFAULT_CONFIG, SelectionConfig
 from app.domain.travel import TravelEstimator
 from app.models import Cleaner, Customer, Job
+from app.notifications.sender import NotificationSender, OutgoingMessage
 from app.services.audit import add_event
 from app.services.candidates import evaluate_job_candidates
 from app.services.errors import JobError
 from app.services.schedule import _job_views
-from app.services.views import CandidatesView, CandidateView, JobView
+from app.services.views import (
+    CandidatesView,
+    CandidateView,
+    JobView,
+    MessageDraft,
+    SentMessages,
+)
 
 
 def _visit_info(job: Job, customer: Customer) -> VisitInfo:
@@ -177,3 +184,79 @@ def assign_substitute(
         session.rollback()
         raise
     return _job_views(session, Job.id == job_id)[0]
+
+
+def send_door_question(
+    session: Session,
+    job_id: int,
+    cleaner_id: int,
+    sender: NotificationSender,
+    *,
+    now: dt.datetime,
+    estimator: TravelEstimator | None = None,
+    config: SelectionConfig = DEFAULT_CONFIG,
+) -> SentMessages:
+    """Sends the P2 question to the customer. The job and its version stay as they are (AC-20).
+
+    The question can be sent again and for other candidates; the confirmation does not need it.
+    """
+    job, customer, cleaner = _check_target(session, job_id, cleaner_id)
+    result = evaluate_job_candidates(session, job_id, estimator=estimator, config=config)
+    # Only availability matters here: the door question is the step before the confirmation.
+    candidate, violation = assignment_violation(
+        result,
+        cleaner.id,
+        cleaner.name,
+        door_confirmed=True,
+        key_holder_name=None,
+        door_threshold_min=config.door_confirmation_threshold_min,
+    )
+    if violation is not None and violation.code == JobErrorCode.CANDIDATE_NOT_AVAILABLE:
+        raise JobError(violation.code, violation.message)
+    assert candidate is not None  # available means a candidate
+    if not candidate.door_confirmation_required:
+        raise JobError(
+            JobErrorCode.DOOR_CONFIRMATION_NOT_REQUIRED,
+            "Oven avauksen varmistusta ei tarvita tälle ehdokkaalle.",
+        )
+
+    draft = MessageDraft(
+        recipient_type=RecipientType.CUSTOMER,
+        recipient_id=customer.id,
+        recipient_name=customer.name,
+        # The same text as in the candidates (AC-1, AC-20).
+        text=door_question_message(_visit_info(job, customer), cleaner.name, candidate.start_time),
+    )
+    try:
+        sender.send(
+            OutgoingMessage(
+                job_id=job.id,
+                recipient_type=draft.recipient_type,
+                recipient_id=draft.recipient_id,
+                text=draft.text,
+            ),
+            now=now,
+        )
+        add_event(
+            session,
+            AuditAction.DOOR_QUESTION_SENT,
+            now=now,
+            job_id=job.id,
+            details={
+                "cleaner_id": cleaner.id,
+                "cleaner_name": cleaner.name,
+                "customer_name": customer.name,
+                "recipients": [
+                    {
+                        "type": draft.recipient_type,
+                        "id": draft.recipient_id,
+                        "name": draft.recipient_name,
+                    }
+                ],
+            },
+        )
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    return SentMessages(sent_at=now, messages=(draft,))

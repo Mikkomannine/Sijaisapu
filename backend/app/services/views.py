@@ -130,3 +130,20 @@ class JobMessagesView:
 class SentMessages:
     sent_at: dt.datetime
     messages: tuple[MessageDraft, ...]
+
+
+@dataclass(frozen=True)
+class NotificationView:
+    """One message of the message log with its job and recipient (AC-21)."""
+
+    id: int
+    created_at: dt.datetime
+    channel: str
+    message: str
+    job_id: int
+    customer_name: str
+    job_date: dt.date
+    job_start_time: dt.time
+    recipient_type: RecipientType
+    recipient_id: int
+    recipient_name: str | None

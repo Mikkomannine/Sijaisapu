@@ -8,12 +8,12 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.domain.assignment import JobErrorCode
 from app.notifications.sender import DemoOutbox, NotificationSender
-from app.schemas.assignment import AssignRequest
+from app.schemas.assignment import AssignRequest, DoorQuestionRequest
 from app.schemas.candidates import CandidatesResponse
 from app.schemas.common import JobErrorResponse
 from app.schemas.jobs import JobDetail
 from app.schemas.messages import JobMessagesResponse, MessagesSentResponse
-from app.services.assignment import assign_substitute, get_candidates
+from app.services.assignment import assign_substitute, get_candidates, send_door_question
 from app.services.errors import JobError
 from app.services.messages import get_job_messages, send_job_messages
 
@@ -150,6 +150,43 @@ def send_messages(
     """
     try:
         sent = send_job_messages(db, job_id, sender, now=_utc_now())
+    except JobError as error:
+        return _error_response(error)
+    return MessagesSentResponse.model_validate(sent)
+
+
+@router.post(
+    "/{job_id}/door-question",
+    status_code=201,
+    response_model=MessagesSentResponse,
+    responses={
+        **_NOT_FOUND,
+        409: {
+            "model": JobErrorResponse,
+            "description": "JOB_NOT_ACTIONABLE or CANDIDATE_NOT_AVAILABLE",
+        },
+        422: {
+            "model": JobErrorResponse,
+            "description": (
+                "CLEANER_NOT_FOUND, CLEANER_INACTIVE, CLEANER_ALREADY_ASSIGNED or "
+                "DOOR_CONFIRMATION_NOT_REQUIRED. A malformed request (wrong type, unknown "
+                "field) gets FastAPI's validation error with a list detail instead."
+            ),
+        },
+    },
+)
+def send_door_question_to_customer(
+    job_id: int,
+    request: DoorQuestionRequest,
+    db: Annotated[Session, Depends(get_db)],
+    sender: Annotated[NotificationSender, Depends(get_notification_sender)],
+) -> MessagesSentResponse | JSONResponse:
+    """Asks the customer whether they can open the door at the candidate's arrival (P2).
+
+    The job does not change. The confirmation can also be given without the question (AC-20).
+    """
+    try:
+        sent = send_door_question(db, job_id, request.cleaner_id, sender, now=_utc_now())
     except JobError as error:
         return _error_response(error)
     return MessagesSentResponse.model_validate(sent)
