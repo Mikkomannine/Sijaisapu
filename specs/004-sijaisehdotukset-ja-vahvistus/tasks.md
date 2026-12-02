@@ -34,7 +34,8 @@ Huomioita:
   - Tiedostot: `backend/app/domain/assignment.py` (uusi), `backend/app/domain/texts.py`, `backend/tests/test_assignment_rules.py` (uusi)
   - Tarkistus: `uv run --directory backend pytest tests/test_assignment_rules.py` ja `npm run check` menevät läpi.
 
-- [ ] **T2 – Viestien tekstit (domain)** · AC: AC-16, AC-20 (yksikkö) · Koko: S
+- [x] **T2 – Viestien tekstit (domain)** · AC: AC-16, AC-20 (yksikkö) · Koko: S
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/messages.py` (uusi) ja `backend/tests/test_messages.py` (uusi). M-3 (hyväksytty): toimiston alue annetaan parametrina `cleaner_message(visit, *, office_area)`, koska domain ei saa importata `app.config`-moduulia. Testit: `test_customer_message_on_time`, `test_customer_message_time_changed` (myös nimi ilman loppupistettä), `test_cleaner_message_lines` (9 tapausta: neljä sisäänpääsytapaa, lemmikit, hälytys, ohjeet, kaikki tiedot ja tyhjät tiedot), `test_cleaner_message_duration_and_office_area`, `test_cleaner_message_door_confirmed` ja `test_door_question_message`. Testit vertaavat koko tekstiä. 14 passed. `npm run check` exit 0 (310 passed).
   - Sisältö (`domain/messages.py`):
     - `VisitInfo` (jäädytetty dataclass designin kentillä)
     - `customer_message` (aika ennallaan tai "klo 12.30 → klo 13.15")

@@ -27,3 +27,17 @@ Specin 001 AC-1 (loki on tyhjä käynnistyksen jälkeen) ei muutu, koska käynni
 **Vaikutus:** AC-7:n teksti, `JobErrorCode`-enumiin uusi arvo ja testin `test_ac7_unknown_or_inactive_cleaner_rejected` parametrit.
 
 **Päätös:** Hyväksytty. Ei-aktiivinen siivooja saa koodin `CLEANER_INACTIVE` (422) ja AC-7:n teksti päivitetään (kehittäjän päätös 2026-12-02, M-2).
+## M-3 Toimiston alue sijaisen viestissä ja domainin puhtaus (T2, 2026-12-02)
+
+**Havainto:** designin mukaan `cleaner_message` (`domain/messages.py`) ottaa toimiston alueen configista (`OFFICE_AREA`). Specin 002 testi `test_domain_has_no_db_or_http_imports` kuitenkin kieltää `app.config`-importin kaikissa `domain/`-moduuleissa, ja CLAUDE.md:n mukaan domain koostuu puhtaista funktioista. Designin mukainen toteutus kaataisi olemassa olevan testin.
+
+**Vaihtoehdot:**
+1. **Parametri:** `cleaner_message(visit, *, office_area: str)`. Palvelu (`services/messages.py`, T8) antaa arvon `config.OFFICE_AREA`. Sama malli kuin `assignment_violation`-funktion `door_threshold_min` (T1).
+2. **`VisitInfo`-kenttä:** `office_area: str`. Palvelu täyttää sen koostaessaan `VisitInfo`n. Kenttä ei kuitenkaan ole käynnin tieto.
+3. **Puhtaustestin lievennys:** sallitaan `app.config` domainissa. Ei suositella, koska se rikkoo specin 002 päätöksen.
+
+**Suositus:** vaihtoehto 1.
+
+**Vaikutus:** designin kohta "Domain: viestit" (`cleaner_message`-funktion allekirjoitus) ja T8:n palvelu, joka välittää arvon. Muut tiedostot eivät muutu.
+
+**Päätös:** Hyväksytty vaihtoehto 1: `cleaner_message(visit, *, office_area: str)`, ja palvelu antaa arvon `config.OFFICE_AREA` (kehittäjän päätös 2026-12-02, M-3).
