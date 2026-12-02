@@ -43,7 +43,7 @@ Huomioita:
   - Tarkistus: `uv run --directory backend pytest tests/test_seed.py` menee läpi, ja `npm run test` ja `npm run lint` menevät läpi.
   - Toteutettu 2026-12-02: uudet `backend/app/seed/__init__.py`, `reference.py`, `scenario.py`, `generator.py` ja `loader.py` sekä `backend/tests/helpers.py`, muutetut `backend/tests/conftest.py` ja `backend/tests/test_seed.py`. Testit `test_ac3_seed_is_deterministic`, `test_ac5_cleaners_are_twelve_with_initial_names` ja `test_ac5_cleaner_fields_are_filled`: `test_seed.py` 5 passed. `npm run check`: 34 passed.
 
-- [ ] **T3 – Paikat, kiertomallit ja asiakkaat** · AC: AC-5 (asiakkaat), AC-6, AC-8 (asiakkaiden tiedot) · Koko: M
+- [x] **T3 – Paikat, kiertomallit ja asiakkaat** · AC: AC-5 (asiakkaat), AC-6, AC-8 (asiakkaiden tiedot) · Koko: M
   - Sisältö:
     - mallipooli (`W` 50, `BB` 20, `BMM` 10, `BM_` 20, `MM__` 5, `____` 15) ja kiertävät vaiheet
     - lukitut paikat `scenario.py`:ssä: Lauran ti A, ti B, ke A, ke B ja to A sekä Sarin ti A (`____`)
@@ -54,6 +54,7 @@ Huomioita:
   - Testit ensin: `test_ac5_customers_cover_all_municipalities`, `test_ac5_customer_fields_are_filled`, `test_ac6_seed_has_variety` (parametrisoitu) ja `test_scenario_customers_have_fixed_attributes` (AC-8:n asiakastiedot: alue, kunta, sisäänpääsy, vakiosiivoojana Laura ja Keravan avaimen haltijana Laura)
   - Tiedostot: `backend/app/seed/scenario.py`, `backend/app/seed/generator.py`, `backend/app/seed/reference.py` (tarvittaessa), `backend/tests/test_seed.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_seed.py` menee läpi, ja `npm run test` ja `npm run lint` menevät läpi.
+  - Toteutettu 2026-12-02: muutetut `backend/app/seed/scenario.py`, `backend/app/seed/generator.py` ja `backend/tests/test_seed.py`. Testit `test_ac5_customers_cover_all_municipalities`, `test_ac5_customer_fields_are_filled`, `test_ac6_seed_has_variety` (9 tapausta) ja `test_scenario_customers_have_fixed_attributes` (4 tapausta): `test_seed.py` 21 passed. `npm run check`: 50 passed.
 
 - [ ] **T4 – Keikat** · AC: AC-7, AC-8, AC-9 (Lauran myöhemmät keikat) · Koko: M
   - Sisältö:
