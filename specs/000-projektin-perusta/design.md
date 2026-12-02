@@ -1,6 +1,6 @@
 ---
 spec: 000
-tila: HYVÄKSYTTY  # Kehittäjä vaihtaa itse arvoon HYVÄKSYTTY
+tila: LUONNOS  # Kehittäjä vaihtaa itse arvoon HYVÄKSYTTY
 ---
 
 # 000 – Design
@@ -113,8 +113,7 @@ Riippuvuus avaa sessionin `request.app.state.session_factory`-tehtaalla, yieldaa
 
 ### `mount_frontend(app, dist_dir)`
 1. Jos `dist_dir` on `None` tai hakemistoa ei ole, palaa tekemättä mitään (E4).
-2. Muuten rekisteröi `GET /{full_path:path}`, joka toimii näin:
-   - Jos `full_path == "api"` tai `full_path` alkaa `api/`: palauta 404 `{"detail": "Not Found"}` (E3).
+2. Muuten rekisteröi `GET /{full_path:non_api_path}`, jossa polkumuunnin ei hyväksy polkua `api` eikä `api/`-alkuisia polkuja. Tuntemattomat API-polut saavat reitittimen JSON-404:n `{"detail": "Not Found"}` kaikilla metodeilla (E3, M-4). Reitti toimii näin:
    - Muodosta `candidate = (dist_dir / full_path).resolve()`. Jos `candidate` on `dist_dir.resolve()`:n sisällä ja on tiedosto, palauta `FileResponse(candidate)`.
    - Muuten palauta `FileResponse(dist_dir / "index.html")`. Tähän osuvat juuri `/`, tuntemattomat reitit (`/jono`) ja polkuja ohittavat yritykset (`/../secret`).
 3. Erillistä `StaticFiles`-mountia ei käytetä. Yksi reitti hoitaa sekä `/assets/...` että SPA-fallbackin, joten järjestyksestä ei synny virheitä.
