@@ -80,11 +80,11 @@ Muoto: **P-nnn Otsikko** · Tila · Päivä
 - Vaihtoehdot: tyypit generoidaan käynnissä olevan palvelimen `/openapi.json`-osoitteesta (hitaampi ja vaatii palvelimen), tai tyyppejä ei commitoida (diff ei näytä API-muutoksia).
 
 **P-016 Render-julkaisu Blueprintilla** · EHDOTUS · 2026-12-01
-- Päätös: Render-palvelu määritellään repoon tiedostolla `render.yaml` (Docker, ilmaisversio, Frankfurt, `autoDeploy` main-haarasta, `healthCheckPath: /api/health`).
+- Päätös: Render-palvelu määritellään repoon tiedostolla `render.yaml` (Docker, ilmaisversio, Frankfurt, `autoDeployTrigger: commit` main-haarasta, `healthCheckPath: /api/health`). Renderin vanhentunut kenttä `autoDeploy` korvattiin kentällä `autoDeployTrigger` (spec 000, M-3).
 - Perustelu: asetukset ovat versionhallinnassa ja toistettavissa, kuten spec edellyttää.
 - Vaihtoehdot: palvelun määrittely käsin Renderin hallintapaneelissa (asetukset eivät näy repossa).
 
-**P-017 TypeScript 5.9 ja ESLint, vaikka Viten pohja käyttää TypeScript 7:ää ja oxlintiä** · EHDOTUS · 2026-12-02
+**P-017 TypeScript 5.9 ja ESLint, vaikka Viten pohja käyttää TypeScript 7:ää ja oxlintiä** · HYVÄKSYTTY · 2026-12-02
 - Päätös: frontendissa TypeScript lukitaan versioon `~5.9.3`, ja lintterinä käytetään ESLintiä (typescript-eslint, react-hooks ja react-refresh) P-010:n mukaisesti. `create-vite@9`:n `react-ts`-pohjan oletukset (TypeScript 7 ja oxlint) korvataan. Molempiin tsconfigeihin lisätään `"strict": true`, koska se ei ole TS 5.9:ssä oletus.
 - Perustelu: TypeScript 7 ei käy kahden keskeisen työkalun kanssa. typescript-eslint 8.74 vaatii `typescript >=4.8.4 <6.1.0`, ja openapi-typescript 7.13 (P-005, tyyppiputki) vaatii `typescript ^5.x`. P-010:ssä on jo päätetty ESLintistä.
 - Vaihtoehdot: TypeScript 7 ja oxlint (pohjan oletus). Tällöin P-010 ja P-005 pitäisi avata uudelleen, ja tyyppigeneroinnille pitäisi etsiä TS 7:ää tukeva työkalu. Voidaan harkita uudelleen, kun openapi-typescript ja typescript-eslint tukevat TS 7:ää.
