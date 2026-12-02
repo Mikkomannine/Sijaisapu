@@ -46,7 +46,8 @@ Huomioita:
   - Tiedostot: `backend/app/domain/calendar.py` (uusi), `backend/app/config.py`, `backend/app/seed/generator.py`, `backend/tests/test_absence_rules.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_absence_rules.py tests/test_seed.py tests/test_api_demo.py` ja `npm run check` menevät läpi. Specin 001 testit varmistavat, ettei data muutu.
 
-- [ ] **T3 – Päivänäkymän rajapinta `GET /api/day`** · AC: AC-12, AC-13, AC-14, AC-19 (API) · Koko: M
+- [x] **T3 – Päivänäkymän rajapinta `GET /api/day`** · AC: AC-12, AC-13, AC-14, AC-19 (API) · Koko: M
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/services/views.py`, `backend/app/services/schedule.py`, `backend/app/schemas/jobs.py`, `backend/app/api/schedule.py` ja `backend/tests/test_api_day.py` (uusia), `backend/app/api/__init__.py` sekä generoidut `frontend/openapi.json` ja `frontend/src/api/schema.d.ts`. Testit: tehtävän kuusi testiä (`test_ac14_invalid_date_is_422` 3 parametria, `test_day_navigation_dates` 5 parametria) ja lisäksi `test_ac12_absent_flag_follows_absence_dates` (3 parametria, myös avoin loppu), `test_ac13_needs_action_job_stays_on_assignee_row` ja `test_day_cleaner_workday_times`. `test_api_day.py` 17 passed. `npm run check` exit 0 (252 passed).
   - Sisältö:
     - `JobView`, `DayCleanerView` ja `DayView` (`services/views.py`)
     - `_job_views` ja `get_day` (`services/schedule.py`): aktiiviset siivoojat järjestyksessä `name, id`, keikat siivoojittain, `absent`-tieto ja `adjacent_workdays(day, DEMO_DATE, PLAN_END_DATE)`

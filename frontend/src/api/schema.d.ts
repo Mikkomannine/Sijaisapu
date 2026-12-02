@@ -58,10 +58,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Day
+         * @description Active cleaners by name with their jobs of the day and absence flag.
+         */
+        get: operations["read_day_api_day_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccessType
+         * @enum {string}
+         */
+        AccessType: "CUSTOMER_OPENS" | "KEY_OFFICE" | "KEY_WITH_CLEANER" | "KEYBOX";
+        /** DayCleaner */
+        DayCleaner: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Workday Start
+             * Format: time
+             */
+            workday_start: string;
+            /**
+             * Workday End
+             * Format: time
+             */
+            workday_end: string;
+            /** Absent */
+            absent: boolean;
+            /** Jobs */
+            jobs: components["schemas"]["JobSummary"][];
+        };
+        /** DayResponse */
+        DayResponse: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Previous Date */
+            previous_date: string | null;
+            /** Next Date */
+            next_date: string | null;
+            /** Cleaners */
+            cleaners: components["schemas"]["DayCleaner"][];
+        };
         /**
          * DemoResetResponse
          * @description Row counts of the restored seed data.
@@ -79,6 +139,11 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -92,6 +157,49 @@ export interface components {
              */
             database: "ok" | "error";
         };
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        JobStatus: "SCHEDULED" | "NEEDS_ACTION" | "REASSIGNED" | "RESCHEDULED" | "CANCELLED_COMPANY" | "DONE";
+        /** JobSummary */
+        JobSummary: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /** Duration Min */
+            duration_min: number;
+            status: components["schemas"]["JobStatus"];
+            /** Version */
+            version: number;
+            /** Customer Id */
+            customer_id: number;
+            /** Customer Name */
+            customer_name: string;
+            /** Municipality */
+            municipality: string;
+            /** Area */
+            area: string;
+            access_type: components["schemas"]["AccessType"];
+            /** Assigned Cleaner Id */
+            assigned_cleaner_id: number | null;
+            /** Assigned Cleaner Name */
+            assigned_cleaner_name: string | null;
+        };
         /** MetaResponse */
         MetaResponse: {
             /** App Name */
@@ -101,6 +209,19 @@ export interface components {
              * Format: date
              */
             demo_date: string;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -185,6 +306,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_day_api_day_get: {
+        parameters: {
+            query?: {
+                /** @description Day as YYYY-MM-DD, default demo date */
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
