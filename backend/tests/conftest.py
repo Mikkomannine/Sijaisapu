@@ -2,8 +2,10 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.db.session import make_engine, make_session_factory
 from app.main import create_app
 
 
@@ -18,3 +20,15 @@ def client(settings: Settings) -> Iterator[TestClient]:
     app = create_app(settings)
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def db_session() -> Iterator[Session]:
+    """A session on a fresh in-memory SQLite database, discarded after the test."""
+    engine = make_engine("sqlite://")
+    session = make_session_factory(engine)()
+    try:
+        yield session
+    finally:
+        session.close()
+        engine.dispose()

@@ -30,7 +30,7 @@ Huomioita:
   - Tarkistus: `npm run test` ja `npm run lint` menevät läpi.
   - Toteutettu 2026-12-02: kaikki listatut tiedostot luotu tai muutettu. Testit: 1 passed (1 varoitus: Starlette suosittaa httpx2:ta). ruff check ja ruff format --check OK. Käsin: `uvicorn` → `/api/meta` palauttaa `{"app_name":"Sijaisapu","demo_date":"2026-12-08"}` ja `/docs` palauttaa 200. Python 3.12.16 ja uv 0.13.12.
 
-- [ ] **T2 – Tietokantakerros ja `/api/health`** · AC: AC-1, AC-8, E1 · Koko: M
+- [x] **T2 – Tietokantakerros ja `/api/health`** · AC: AC-1, AC-8, E1 · Koko: M
   - Sisältö:
     - `make_engine` (StaticPool muistinvaraiselle kannalle), `make_session_factory` ja `get_db`
     - `Base` ilman tauluja
@@ -40,6 +40,7 @@ Huomioita:
   - Testit ensin: `test_ac1_health_ok_when_database_responds`, `test_e1_health_503_when_database_fails`, `test_ac8_db_isolation_first` ja `test_ac8_db_isolation_second`
   - Tiedostot: `backend/app/db/__init__.py`, `backend/app/db/session.py`, `backend/app/models/__init__.py`, `backend/app/main.py`, `backend/app/api/system.py`, `backend/app/schemas/system.py`, `backend/tests/conftest.py`, `backend/tests/test_api_system.py`, `backend/tests/test_db.py`
   - Tarkistus: `npm run test` ja `npm run lint` menevät läpi. `npm run dev:api` → `curl localhost:8000/api/health` palauttaa 200.
+  - Toteutettu 2026-12-02: kaikki listatut tiedostot. Testit: 6 passed (lisäksi `test_e1_health_503_documented_in_openapi`; AC-8:n testit ajettu myös käänteisessä järjestyksessä). ruff OK. Käsin: `uvicorn` → `/api/health` palauttaa 200 `{"status":"ok","database":"ok"}`, ja `backend/data/sijaisapu.db` syntyy käynnistyksessä.
 
 - [ ] **T3 – Frontendin tarjoilu ja SPA-fallback** · AC: AC-2 (backend), AC-3, E3, E4 · Koko: M
   - Sisältö:
