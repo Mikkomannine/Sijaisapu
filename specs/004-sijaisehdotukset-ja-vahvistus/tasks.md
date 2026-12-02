@@ -1,0 +1,245 @@
+---
+spec: 004
+tila: HYVÄKSYTTY  # Kehittäjä vaihtaa itse arvoon HYVÄKSYTTY
+---
+
+# 004 – Tehtävät
+
+Säännöt:
+- Yksi tehtävä kerrallaan (`/sdd-impl 004`).
+- Jokaisen tehtävän jälkeen kaikki testit menevät läpi.
+- Hyväksytyssä listassa muuttuvat vain ruksit ja toteutusmerkinnät.
+
+Huomioita:
+- Uusia riippuvuuksia ei tarvita (design).
+- **Järjestys: ensin domain, sitten backend ja lopuksi frontend.** T1–T3 tekevät puhtaat funktiot. T4–T10 tekevät rajapinnat. Sovellus toimii koko ajan kuten ennen, ja uudet reitit näkyvät `/docs`-sivulla. T11–T15 tekevät käyttöliittymän. Jokainen frontend-tehtävä jättää sivun toimivaan tilaan.
+- **Tapahtumaloki tehdään ennen toimenpiteitä (T4).** Vahvistus, lähetys ja kysymys lisäävät tapahtumansa samassa tehtävässä, jossa ne toteutetaan. Väliaikaista tilaa ilman lokia ei synny.
+- **Generoidut tyypit päivitetään samassa tehtävässä.** Jokainen tehtävä, joka muuttaa API:a (T4–T6, T8 ja T9), ajaa komennon `npm run types`, jotta `npm run check` (`types:check`) pysyy vihreänä. Generoituja tiedostoja (`frontend/openapi.json`, `frontend/src/api/schema.d.ts`) ei muokata käsin.
+- **Testit ensin.** Testit kirjoitetaan ennen toteutusta, ja niiden pitää epäonnistua oikeasta syystä. Testien nimet ovat designin testisuunnitelman mukaiset. Poikkeus on T7 ja T10: niiden integraatio- ja skenaariotestit yhdistävät jo valmiit osat ja voivat mennä läpi heti. Jos ne epäonnistuvat, korjaus tehdään designin rajoissa.
+- **Testit kirjoitetaan rajapinnan kautta.** API-testit hakevat keikat ja siivoojat skenaarion nimillä (`app.seed.scenario`) funktioilla `job_by_customer` ja `cleaner_by_name`. Skenaariotestit kirjaavat Lauran poissaolon API:n kautta (`record_laura_absence`). Muuttumattomuus tarkistetaan funktiolla `tests.helpers.snapshot`.
+- **Käyttöliittymä tarkistetaan käsin.** AC-25–AC-30 tarkistetaan komennolla `npm run dev` designin tarkistuslistan kohdilla 1–7. Toteutusmerkintään kirjataan, mitkä kohdat tarkistettiin.
+- Jokaisen tehtävän lopuksi ajetaan `npm run check`, ja tiedostoon `docs/tekoalyloki.md` lisätään rivi.
+
+## Tehtävät
+
+### Domain
+
+- [ ] **T1 – Vahvistuksen esteet ja virhekoodit (domain)** · AC: AC-6, AC-9, AC-11 (yksikkö) · Koko: S
+  - Sisältö:
+    - `JobErrorCode` (StrEnum, designin taulukon 11 koodia) ja `RuleViolation` (`domain/assignment.py`)
+    - `assignment_violation(result, cleaner_id, cleaner_name, *, door_confirmed, key_holder_name, door_threshold_min)`: tarkistusjärjestys karsittu → ei ehdokas → avain → ovi ilman kuittausta → kunnossa. Viestit designin taulukon mukaan (karsintasyyt puolipisteellä, "toisella siivoojalla", kun haltijaa ei tiedetä).
+    - `format_time_fi(time)` → "9.00" (`domain/texts.py`).
+  - Testit ensin (`test_assignment_rules.py`): `test_assignment_violation_order` (parametrisoitu: karsittu, ei ehdokas, avain, ovi ilman kuittausta, ovi kuittauksella, kunnossa; myös viestien sisältö) ja `test_format_time_fi`.
+  - Tiedostot: `backend/app/domain/assignment.py` (uusi), `backend/app/domain/texts.py`, `backend/tests/test_assignment_rules.py` (uusi)
+  - Tarkistus: `uv run --directory backend pytest tests/test_assignment_rules.py` ja `npm run check` menevät läpi.
+
+- [ ] **T2 – Viestien tekstit (domain)** · AC: AC-16, AC-20 (yksikkö) · Koko: S
+  - Sisältö (`domain/messages.py`):
+    - `VisitInfo` (jäädytetty dataclass designin kentillä)
+    - `customer_message` (aika ennallaan tai "klo 12.30 → klo 13.15")
+    - `cleaner_message` (sisäänpääsytavan rivi neljälle tavalle, `OFFICE_AREA` configista, kuittauksen lisärivi, valinnaiset rivit "Lemmikit", "Hälytys" ja "Ohjeet", kesto `format_duration`-funktiolla)
+    - `door_question_message`.
+    - Poissaolon syytä ei mainita (P-009).
+  - Testit ensin (`test_messages.py`): `test_customer_message_on_time`, `test_customer_message_time_changed`, `test_cleaner_message_lines` (parametrisoitu: jokainen sisäänpääsytapa, lemmikit, hälytys, ohjeet ja tyhjät tiedot), `test_cleaner_message_door_confirmed` ja `test_door_question_message`.
+  - Tiedostot: `backend/app/domain/messages.py` (uusi), `backend/tests/test_messages.py` (uusi)
+  - Tarkistus: `uv run --directory backend pytest tests/test_messages.py` ja `npm run check` menevät läpi.
+
+- [ ] **T3 – Tapahtumien kuvaukset (domain)** · AC: AC-23 (yksikkö) · Koko: S
+  - Sisältö:
+    - `AuditAction` (StrEnum: `ABSENCE_RECORDED`, `JOB_ASSIGNED`, `MESSAGES_SENT`, `DOOR_QUESTION_SENT` ja `DEMO_RESET`) (`domain/events.py`)
+    - `describe_event(action, details)`: kuvaukset designin taulukon mukaan. Tuntematon toiminto palauttaa nimensä.
+    - `format_job_count_fi(n)` → "1 keikka" tai "4 keikkaa" (`domain/texts.py`).
+  - Testit ensin (`test_events.py`): `test_describe_event` (parametrisoitu jokaisella toiminnolla, `JOB_ASSIGNED` myös siirretyllä ajalla ja kuittauksella, ja tuntemattomalla toiminnolla) ja `test_format_job_count_fi`.
+  - Tiedostot: `backend/app/domain/events.py` (uusi), `backend/app/domain/texts.py`, `backend/tests/test_events.py` (uusi)
+  - Tarkistus: `uv run --directory backend pytest tests/test_events.py` ja `npm run check` menevät läpi.
+
+### Backend
+
+- [ ] **T4 – Tapahtumaloki: `GET /api/events`, poissaolon ja nollauksen kirjaus** · AC: AC-22 (poissaolo ja nollaus), AC-23 · Koko: M
+  - Sisältö:
+    - `services/audit.py`: `add_event` (ei committia) ja `list_events` (ulkoliitos `job` → `customer`, järjestys `occurred_at DESC, id DESC`, kuvaus `describe_event`-funktiolla)
+    - `EventView` (`services/views.py`)
+    - `schemas/common.py` (uusi): `UtcDatetime` (P-028)
+    - `schemas/events.py` (uusi): `AuditEventOut`
+    - `api/logs.py` (uusi): `GET /events`. Reititin rekisteröidään (`api/__init__.py`).
+    - `record_absence` lisää tapahtuman `ABSENCE_RECORDED` ennen committia (nimi, päivät, määrä ja keikkojen tunnisteet, ei syytä).
+    - `reset_demo_data(session, *, reset_at=None)` lisää tapahtuman `DEMO_RESET` samassa transaktiossa, kun `reset_at` on annettu. `api/demo.py` antaa ajan, käynnistys ei.
+    - M-1 (hyväksytty, specin 001 AC-10:n teksti päivitetty 2026-12-02): testi `test_ac10_reset_restores_initial_data` vertaa snapshotia ilman `audit_event`-taulua ja tarkistaa, että lokissa on täsmälleen yksi `DEMO_RESET`.
+    - `tests/helpers.py`: `record_laura_absence`.
+    - Tyypit generoidaan.
+  - Testit ensin (`test_api_logs.py`):
+    - `test_ac22_absence_event_without_reason` (lisätietojen avaimet täsmälleen määritellyt)
+    - `test_ac22_reset_logs_only_reset_event` (tässä vaiheessa poissaolo + nollaus; vahvistus lisätään T6:ssa)
+    - `test_ac22_failed_reset_logs_nothing` (specin 001 E1:n tapaus)
+    - `test_ac23_log_empty_after_startup`
+    - `test_ac23_events_newest_first` (poissaolo ja nollaus: järjestys, kentät `actor`, `action`, `description` ja `UtcDatetime`-muoto).
+  - Tiedostot: `backend/app/services/audit.py` (uusi), `backend/app/services/views.py`, `backend/app/services/absences.py`, `backend/app/seed/loader.py`, `backend/app/api/demo.py`, `backend/app/schemas/common.py` (uusi), `backend/app/schemas/events.py` (uusi), `backend/app/api/logs.py` (uusi), `backend/app/api/__init__.py`, generoidut tyypit, `backend/tests/helpers.py`, `backend/tests/test_api_logs.py` (uusi), `backend/tests/test_api_demo.py`
+  - Tarkistus: `uv run --directory backend pytest tests/test_api_logs.py tests/test_api_demo.py tests/test_api_absences.py` ja `npm run check` menevät läpi.
+
+- [ ] **T5 – Ehdotukset `GET /api/jobs/{id}/candidates`** · AC: AC-1, AC-2, AC-3 · Koko: M
+  - Sisältö:
+    - `services/errors.py` (uusi): `JobError(code, message)`
+    - `CandidateView` ja `CandidatesView` (`services/views.py`)
+    - `services/assignment.py` (uusi): `get_candidates` (ei kirjoita; `JOB_NOT_FOUND`; `door_question` vain ehdokkaille, joilla varmistus tarvitaan; `key_holder_name`). Kokoaa `VisitInfo`n keikasta ja asiakkaasta.
+    - `schemas/common.py`: `JobErrorResponse`
+    - `schemas/candidates.py` (uusi): `ScoreFactorOut`, `CandidateOut`, `ExclusionReasonOut`, `ExclusionOut` ja `CandidatesResponse`
+    - `api/jobs.py` (uusi): `GET /jobs/{job_id}/candidates`, `JobError` → `JSONResponse`, `_STATUS_BY_CODE` ja `responses`-ilmoitukset. Reititin rekisteröidään.
+    - `tests/helpers.py`: `app_session`, `job_by_customer` ja `cleaner_by_name`.
+    - Tyypit generoidaan.
+  - Testit ensin:
+    - `test_api_candidates.py`: `test_ac1_candidates_match_service_result`, `test_ac1_door_question_only_when_confirmation_required`, `test_ac2_unknown_job_is_404`, `test_ac2_candidates_for_job_in_any_status` ja `test_ac3_lauttasaari_best_is_sari_via_api`
+    - `test_assignment_rules.py`: `test_every_error_code_has_http_status`.
+  - Tiedostot: `backend/app/services/errors.py` (uusi), `backend/app/services/views.py`, `backend/app/services/assignment.py` (uusi), `backend/app/schemas/common.py`, `backend/app/schemas/candidates.py` (uusi), `backend/app/api/jobs.py` (uusi), `backend/app/api/__init__.py`, generoidut tyypit, `backend/tests/helpers.py`, `backend/tests/test_api_candidates.py` (uusi), `backend/tests/test_assignment_rules.py`
+  - Tarkistus: `uv run --directory backend pytest tests/test_api_candidates.py tests/test_assignment_rules.py` ja `npm run check` menevät läpi.
+
+- [ ] **T6 – Vahvistus `POST /api/jobs/{id}/assign`** · AC: AC-4, AC-5, AC-7, AC-8, AC-9, AC-10, AC-11, AC-22 (vahvistus) · Koko: M
+  - Sisältö:
+    - `Job.original_start_time` ja `Job.messages_sent_at` (`models/tables.py`, P-027)
+    - `JobView`-malliin uudet kentät (`services/views.py`) ja niiden täyttö `_job_views`-funktiossa (`services/schedule.py`)
+    - `JobDetail(JobSummary)` (`schemas/jobs.py`) ja `AssignRequest` (`schemas/assignment.py`, `extra="forbid"`)
+    - `services/assignment.py`: `_check_target` (järjestys `JOB_NOT_FOUND` → `JOB_NOT_ACTIONABLE` → `CLEANER_NOT_FOUND` / `CLEANER_INACTIVE` → `CLEANER_ALREADY_ASSIGNED`) ja `assign_substitute` (uudelleenlaskenta, `assignment_violation`, muutokset, `JOB_ASSIGNED`-tapahtuma, commit tai rollback)
+    - `api/jobs.py`: `POST /jobs/{job_id}/assign`
+    - `test_ac22_reset_logs_only_reset_event` laajennetaan designin mukaiseksi (poissaolo + vahvistus + nollaus).
+    - Tyypit generoidaan.
+  - Testit ensin:
+    - `test_api_assign.py`: `test_ac4_assign_moves_job_to_substitute`, `test_ac5_late_start_moves_job_start_time`, `test_ac5_on_time_start_unchanged`, `test_ac7_unknown_or_inactive_cleaner_rejected`, `test_ac7_current_assignee_rejected`, `test_ac8_job_not_in_queue_rejected`, `test_ac8_unknown_job_is_404`, `test_ac9_leppavaara_without_door_confirmation_rejected`, `test_ac9_no_confirmation_needed_when_on_time`, `test_ac10_door_confirmation_stored`, `test_ac10_unneeded_confirmation_ignored` ja `test_ac11_key_not_available_rejected`
+    - `test_api_logs.py`: `test_ac22_assign_event_details`.
+  - Tiedostot: `backend/app/models/tables.py`, `backend/app/services/views.py`, `backend/app/services/schedule.py`, `backend/app/services/assignment.py`, `backend/app/schemas/jobs.py`, `backend/app/schemas/assignment.py` (uusi), `backend/app/api/jobs.py`, generoidut tyypit, `backend/tests/test_api_assign.py` (uusi), `backend/tests/test_api_logs.py`
+  - Tarkistus: `uv run --directory backend pytest tests/test_api_assign.py tests/test_api_logs.py tests/test_api_day.py tests/test_api_queue.py` ja `npm run check` menevät läpi.
+
+- [ ] **T7 – Uudelleentarkistus, muuttumattomuus ja skenaariot (vahvistus)** · AC: AC-6, AC-12, AC-13, AC-14, AC-15 · Koko: S
+  - Sisältö: integraatiotestit T6:n vahvistukselle. Tuotantokoodiin ei odoteta muutoksia. Jos testi epäonnistuu, korjaus tehdään designin rajoissa ja kirjataan toteutusmerkintään.
+  - Testit (`test_api_assign.py`):
+    - `test_ac6_excluded_cleaner_rejected_with_reasons` (Sarin poissaolo 8.12. API:n kautta)
+    - `test_ac6_recheck_uses_current_schedule` (apukeikka Koti Saarela ti 9.00, 60 min)
+    - `test_ac12_rejected_assign_changes_nothing` (parametrisoitu AC-6–AC-11:n tapauksilla, snapshot myös `notification` ja `audit_event`)
+    - `test_ac13_assigned_job_counts_in_substitute_day`
+    - `test_ac14_leppavaara_after_sari_needs_door_confirmation`
+    - `test_ac15_kerava_any_candidate_rejected`.
+  - Tiedostot: `backend/tests/test_api_assign.py`
+  - Tarkistus: `uv run --directory backend pytest tests/test_api_assign.py` ja `npm run check` menevät läpi.
+
+- [ ] **T8 – Viestiluonnokset ja lähetys `GET`/`POST /api/jobs/{id}/messages`** · AC: AC-16 (API), AC-17, AC-18, AC-19, AC-22 (lähetys) · Koko: M
+  - Sisältö:
+    - `notifications/__init__.py` ja `notifications/sender.py` (uusia): `OutgoingMessage`, `NotificationSender` (Protocol), `DemoOutbox` (lisää rivin sessioon, ei committia) ja `DEMO_CHANNEL = "Demo"`
+    - `MessageDraft`, `JobMessagesView` ja `SentMessages` (`services/views.py`)
+    - `services/messages.py` (uusi): `_drafts`, `get_job_messages` ja `send_job_messages` (tarkistusjärjestys, lähetys järjestyksessä asiakas ja sijainen, `messages_sent_at`, `MESSAGES_SENT`-tapahtuma, rollback poikkeuksessa)
+    - `schemas/messages.py` (uusi): `MessageDraftOut`, `JobMessagesResponse` ja `MessagesSentResponse`
+    - `api/jobs.py`: riippuvuus `get_notification_sender` sekä reitit `GET` ja `POST /jobs/{job_id}/messages`
+    - `tests/helpers.py`: `RecordingSender` (kerää viestit, voi nostaa poikkeuksen).
+    - Tyypit generoidaan.
+  - Testit ensin:
+    - `test_api_messages.py`: `test_ac16_drafts_after_assign`, `test_ac17_messages_need_reassigned_job`, `test_ac17_unknown_job_is_404`, `test_ac18_send_stores_messages_via_demo_outbox`, `test_ac18_sender_can_be_replaced`, `test_send_failure_rolls_back` (E6) ja `test_ac19_second_send_rejected`
+    - `test_api_logs.py`: `test_ac22_messages_event`.
+  - Tiedostot: `backend/app/notifications/__init__.py` (uusi), `backend/app/notifications/sender.py` (uusi), `backend/app/services/views.py`, `backend/app/services/messages.py` (uusi), `backend/app/schemas/messages.py` (uusi), `backend/app/api/jobs.py`, generoidut tyypit, `backend/tests/helpers.py`, `backend/tests/test_api_messages.py` (uusi), `backend/tests/test_api_logs.py`
+  - Tarkistus: `uv run --directory backend pytest tests/test_api_messages.py tests/test_api_logs.py` ja `npm run check` menevät läpi.
+
+- [ ] **T9 – P2-kysymys `POST /api/jobs/{id}/door-question` ja viestiloki `GET /api/notifications`** · AC: AC-20 (API), AC-21, AC-22 (kysymys) · Koko: M
+  - Sisältö:
+    - `DoorQuestionRequest` (`schemas/assignment.py`, `extra="forbid"`)
+    - `services/assignment.py`: `send_door_question` (`_check_target`, uudelleenlaskenta, `CANDIDATE_NOT_AVAILABLE` tai `DOOR_CONFIRMATION_NOT_REQUIRED`, sama teksti kuin ehdotuksissa, `DOOR_QUESTION_SENT`-tapahtuma, commit tai rollback). Keikka ja versio eivät muutu.
+    - `api/jobs.py`: `POST /jobs/{job_id}/door-question` (201)
+    - `NotificationView` (`services/views.py`), `services/messages.py`: `list_notifications` (vastaanottajan nimi ulkoliitoksilla, järjestys `created_at DESC, id DESC`)
+    - `schemas/messages.py`: `NotificationOut`
+    - `api/logs.py`: `GET /notifications`.
+    - Tyypit generoidaan.
+  - Testit ensin:
+    - `test_api_messages.py`: `test_ac20_door_question_sent_to_log`, `test_ac20_confirmation_without_question_allowed` ja `test_ac20_door_question_not_needed`
+    - `test_api_logs.py`: `test_ac21_notifications_newest_first_with_fields` ja `test_ac21_empty_notifications`. Tapahtuman `DOOR_QUESTION_SENT` lisätiedot tarkistetaan testissä `test_ac20_door_question_sent_to_log`.
+  - Tiedostot: `backend/app/schemas/assignment.py`, `backend/app/services/assignment.py`, `backend/app/services/views.py`, `backend/app/services/messages.py`, `backend/app/schemas/messages.py`, `backend/app/api/jobs.py`, `backend/app/api/logs.py`, generoidut tyypit, `backend/tests/test_api_messages.py`, `backend/tests/test_api_logs.py`
+  - Tarkistus: `uv run --directory backend pytest tests/test_api_messages.py tests/test_api_logs.py` ja `npm run check` menevät läpi.
+
+- [ ] **T10 – Pääpolun skenaario ja lokien kokonaistestit** · AC: AC-22 (hylkäys), AC-23, AC-24 · Koko: S
+  - Sisältö: integraatiotestit valmiille osille. Tuotantokoodiin ei odoteta muutoksia (ks. T7).
+  - Testit (`test_api_logs.py`):
+    - `test_ac22_rejected_action_logs_nothing` (hylätty vahvistus, lähetys ja kysymys)
+    - `test_ac23_events_newest_first_with_description` (kuvaus "Sari T. vahvistettu sijaiseksi: Koti Saarela (Lauttasaari) ti 8.12.2026 klo 9.00.")
+    - `test_ac24_laura_main_path_end_to_end` (jono [Keränen, Nurminen], 4 viestiä, 5 tapahtumaa uusin ensin, Leppävaara Markon rivillä klo 13.15).
+  - Tiedostot: `backend/tests/test_api_logs.py`
+  - Tarkistus: `uv run --directory backend pytest tests/test_api_logs.py` ja `npm run check` menevät läpi. Koko backend-testisarja (`npm run test`) on vihreä.
+
+### Frontend
+
+- [ ] **T11 – Frontendin perusosat: hookit, muotoilu ja tekstit** · AC: edellytys AC-25–AC-30 · Koko: S
+  - Sisältö:
+    - `api/hooks.ts`: tyypit generoidusta skeemasta sekä `useCandidates` (`refetchOnMount: 'always'`), `useAssignSubstitute` (`invalidateQueries()` onnistuessa ja virheessä), `useSendDoorQuestion`, `useJobMessages` (`retry: false`), `useSendJobMessages`, `useNotifications` ja `useEvents`
+    - `format.ts`: `formatPoints` ja `formatTimestamp` (Helsingin aika, `formatToParts`)
+    - `labels.ts`: `RECIPIENT_TYPE_LABELS`.
+  - Näkyvä käytös ei muutu vielä.
+  - Testit: frontendille ei ole yksikkötestejä (spec 000). ESLint ja tsc tarkistavat koodin. Muotoilufunktiot kokeillaan kertaluonteisesti Nodella (esim. `formatPoints(70.875)` → "71", `formatTimestamp("2026-12-02T05:42:10Z")` → "2.12.2026 klo 7.42").
+  - Tiedostot: `frontend/src/api/hooks.ts`, `frontend/src/format.ts`, `frontend/src/labels.ts`
+  - Tarkistus: `npm run check` menee läpi.
+
+- [ ] **T12 – Viesti- ja tapahtumaloki välilehtinä** · AC: AC-30 · Koko: S
+  - Sisältö:
+    - `LogTabs.tsx`: välilehdet "Viestiloki (n)" ja "Tapahtumaloki (n)" (`role="tablist"`, `aria-selected`, oletuksena viestiloki), rivit designin mukaan, tyhjät tekstit "Ei lähetettyjä viestejä." ja "Ei tapahtumia." sekä lataus- ja virhetilat
+    - `App.tsx`: `LogTabs` ruudukon alle ja palvelimen tila -kortin yläpuolelle.
+  - Tiedostot: `frontend/src/components/LogTabs.tsx` (uusi), `frontend/src/App.tsx`
+  - Tarkistus: `npm run check` menee läpi. Käsin `npm run dev`: tyhjät lokit näyttävät tyhjät tekstit. Poissaolon kirjaus ja "Nollaa demo" näkyvät tapahtumalokissa heti ilman sivun uudelleenlatausta. Kun Sari vahvistetaan ja viestit lähetetään `/docs`-sivulta, rivit näkyvät sivun uudelleenlatauksen jälkeen uusin ensin (kohdan 7 lokit).
+
+- [ ] **T13 – Sijaispaneeli: keikan avaus, ehdokkaat ja karsitut** · AC: AC-25, AC-26 · Koko: M
+  - Sisältö:
+    - `WorkQueue.tsx`: kortit ovat painikkeita (`onOpenJob`, hover- ja fokustyyli, `aria-label`)
+    - `App.tsx`: `selectedJobId`, oikean sarakkeen sisältö (`WorkQueue` tai `SubstitutePanel key={selectedJobId}`) ja leveys (20rem tai 28rem)
+    - `CandidateCard.tsx`: nimi, pisteet ja palkki, "Alkaa klo …", tekijät perusteluineen ja merkinnät. Painike "Valitse" lisätään T14:ssä.
+    - `SubstitutePanel.tsx`: "‹ Työjono", keikan tiedot, lataus- ja virhetilat, kolme parasta, "Näytä kaikki sopivat (n)", "Näytä karsitut (n)", P1-teksti "Sopivaa sijaista ei löytynyt." (karsitut auki) sekä "Keikka ei ole työjonossa." muille tiloille. Vahvistusta ei vielä ole.
+  - Tiedostot: `frontend/src/components/WorkQueue.tsx`, `frontend/src/App.tsx`, `frontend/src/components/CandidateCard.tsx` (uusi), `frontend/src/components/SubstitutePanel.tsx` (uusi)
+  - Tarkistus: `npm run check` menee läpi. Käsin `npm run dev`: tarkistuslistan kohdat 1 ja 5 sekä kohta 7 paneelin osalta ("Keikka ei ole työjonossa.").
+
+- [ ] **T14 – Sijaisen valinta ja vahvistus paneelissa (P2 ja P3)** · AC: AC-27, AC-28, AC-29 (vahvistus) · Koko: M
+  - Sisältö:
+    - `CandidateCard.tsx`: painike "Valitse" tai "Valittu" ja valitun korostus
+    - `SubstitutePanel.tsx`: valinta (ei oletusta), toimintoalue:
+      - P3: punainen avainvaroitus (`key_holder_name`), *Vahvista* poissa käytöstä
+      - P2: keltainen laatikko (myöhästyminen), kysymysluonnos, "Lähetä kysymys" / "Lähetä uudelleen" ja "Kysymys lähetetty viestilokiin.", valintaruutu "Oven avaus varmistettu asiakkaalta" (nollautuu ehdokkaan vaihtuessa), *Vahvista* käytössä vasta ruudun jälkeen
+      - "Vahvista sijaiseksi" / "Vahvistetaan…" (poissa käytöstä pyynnön ajan)
+      - virhe (`role="alert"`) palvelimen `detail`-viestinä, valinnan poisto, jos valittu ei ole enää sopivien joukossa
+    - `REASSIGNED`-tilassa vihreä ilmoitus "{nimi} vahvistettu sijaiseksi." (viestit lisätään T15:ssä).
+  - Tiedostot: `frontend/src/components/CandidateCard.tsx`, `frontend/src/components/SubstitutePanel.tsx`
+  - Tarkistus: `npm run check` menee läpi. Käsin `npm run dev`: tarkistuslistan kohdat 2 (ilman viestejä), 3, 4 ja 6. `CANDIDATE_NOT_AVAILABLE`-virhe kokeillaan kirjaamalla valitulle siivoojalle poissaolo toisessa välilehdessä ennen vahvistusta.
+
+- [ ] **T15 – Viestiluonnokset ja lähetys paneelissa** · AC: AC-29 (viestit), AC-30 · Koko: S
+  - Sisältö:
+    - `JobMessages.tsx`: laatikot "Asiakkaalle: …" ja "Sijaiselle: …" (`whitespace-pre-line`, ei muokattava), "Lähetä viestit" / "Lähetetään…", ilmoitus "Viestit lähetetty viestilokiin.", "Viestit lähetetty {aika}" ja virhe `detail`-viestinä
+    - `SubstitutePanel.tsx`: `JobMessages` `REASSIGNED`-tilassa.
+  - Tiedostot: `frontend/src/components/JobMessages.tsx` (uusi), `frontend/src/components/SubstitutePanel.tsx`
+  - Tarkistus: `npm run check` menee läpi. Käsin `npm run dev`: designin koko tarkistuslista (kohdat 1–7) nollatusta demosta alkaen.
+
+## Kattavuus
+
+| AC | Tehtävät |
+|---|---|
+| AC-1 | T5 |
+| AC-2 | T5 |
+| AC-3 | T5 |
+| AC-4 | T6 |
+| AC-5 | T6 |
+| AC-6 | T1 (yksikkö), T7 (API) |
+| AC-7 | T6 |
+| AC-8 | T6 |
+| AC-9 | T1 (yksikkö), T6 (API) |
+| AC-10 | T6 |
+| AC-11 | T1 (yksikkö), T6 (API) |
+| AC-12 | T7 |
+| AC-13 | T7 |
+| AC-14 | T7 |
+| AC-15 | T7 |
+| AC-16 | T2 (yksikkö), T8 (API) |
+| AC-17 | T8 |
+| AC-18 | T8 |
+| AC-19 | T8 |
+| AC-20 | T2 (yksikkö), T9 (API) |
+| AC-21 | T9 |
+| AC-22 | T4 (poissaolo, nollaus), T6 (vahvistus), T8 (lähetys), T9 (kysymys), T10 (hylkäys) |
+| AC-23 | T3 (yksikkö), T4 (API), T10 (vahvistuksen kuvaus) |
+| AC-24 | T10 |
+| AC-25 | T11 (edellytys), T13 |
+| AC-26 | T13 |
+| AC-27 | T14 |
+| AC-28 | T14 |
+| AC-29 | T11 (edellytys), T14 (vahvistus), T15 (viestit) |
+| AC-30 | T11 (edellytys), T12, T15 (koko tarkistuslista) |
+
+Poikkeustilanteet: P1 (osittain) → T5, T13. P2 → T1, T2, T6, T7, T9, T14. P3 (osittain) → T1, T6, T7, T14. P4 (osittain) → T7, T14. E1 → T5, T6. E2 → T6. E3 → T6. E4 → T6, T14. E5 → T8. E6 → T7, T8, T10, T14, T15.
+
+Kaikki kriteerit AC-1–AC-30 on katettu.

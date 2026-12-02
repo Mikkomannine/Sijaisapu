@@ -84,7 +84,7 @@ Kriteerit AC-1–AC-10 testataan pytestillä muistinvaraista SQLite-kantaa vaste
   - Laura K.:lla on keikkoja myös torstaista 10.12. eteenpäin, myös viikolla 14.–18.12., jotta monipäiväisellä poissaololla (P5) on vaikutusta.
 
 **Nollaus**
-- **AC-10:** Kun dataa on muutettu (esim. keikan tila tai tekijä, uusi poissaolo, viesti tai tapahtuma) ja kutsutaan `POST /api/demo/reset`, niin vastaus on 200, ja tietokannassa on täsmälleen alkutilan esimerkkidata. Poissaolot, viestit ja tapahtumat ovat tyhjiä.
+- **AC-10:** Kun dataa on muutettu (esim. keikan tila tai tekijä, uusi poissaolo, viesti tai tapahtuma) ja kutsutaan `POST /api/demo/reset`, niin vastaus on 200, ja tietokannassa on täsmälleen alkutilan esimerkkidata. Poissaolot ja viestit ovat tyhjiä, ja tapahtumalokissa on vain nollaustapahtuma (spec 004).
 - **AC-11:** Kun bannerin painiketta "Nollaa demo" painetaan, niin sovelluksen oma modaali (ei selaimen vahvistusikkuna) kysyy vahvistuksen, koska kaikki tehdyt muutokset katoavat. Jos käyttäjä peruu, mitään ei tapahdu. Jos käyttäjä vahvistaa, demo nollataan, käyttäjä saa ilmoituksen onnistumisesta, ja kaikki näkyvä data haetaan uudelleen. *(Käsin. tsc tarkistaa, että kutsu käyttää generoitua tyyppiä.)*
 
 ## Poikkeustilanteet

@@ -27,7 +27,7 @@ Käynnistyksessä taulut pudotetaan ja luodaan uudelleen (`drop_all` ja `create_
 | `backend/app/seed/reference.py` | uusi | Kiinteät taulukot: alueet (kunta, postinumero, koordinaatit), 12 siivoojaa (nimi, koti, palvelualueet, ei lemmikkikohteisiin), sukunimet, kadunnimet, lemmikit ja ohjetekstit |
 | `backend/app/seed/scenario.py` | uusi | Skenaarion vakiot: nimet, neljä skenaarioasiakasta, Lauran lukitut paikat, Sarin käyntiviikot ja vapaa paikka |
 | `backend/app/seed/generator.py` | uusi | `build_seed_data() -> list[Base]`: puhdas ja deterministinen. Ajanjaksot ja määrät ovat vakioina. |
-| `backend/app/seed/loader.py` | uusi | `recreate_schema(engine)` ja `reset_demo_data(session) -> SeedCounts` |
+| `backend/app/seed/loader.py` | uusi | `recreate_schema(engine)` ja `reset_demo_data(session, *, reset_at=None) -> SeedCounts` |
 | `backend/app/main.py` | muutos | Lifespan ajaa käynnistyksessä funktiot `recreate_schema` ja `reset_demo_data` |
 | `backend/app/schemas/demo.py` | uusi | `DemoResetResponse` |
 | `backend/app/api/demo.py` | uusi | `POST /demo/reset` |
@@ -124,13 +124,14 @@ Reitti on tagissa `demo`, ja 500-vastaus dokumentoidaan OpenAPI:in (`responses={
 
 ### Käynnistys ja nollaus (`app/seed/loader.py`)
 - **`recreate_schema(engine)`:** `Base.metadata.drop_all(engine)` ja sen jälkeen `Base.metadata.create_all(engine)`. Jos vanhassa tiedostossa on saman niminen taulu eri sarakkeilla, se pudotetaan ja luodaan uudelleen (E3). Taulut, joita metadata ei tunne, jätetään rauhaan.
-- **`reset_demo_data(session) -> SeedCounts`:**
+- **`reset_demo_data(session, *, reset_at: datetime | None = None) -> SeedCounts`:**
   1. Poistaa kaikki rivit riippuvuusjärjestyksessä: `audit_event`, `notification`, `absence`, `job`, `customer` ja `cleaner`.
   2. Lisää funktion `build_seed_data()` oliot (`session.add_all`).
-  3. Kutsuu `commit()`. Jos jokin vaihe nostaa poikkeuksen, kutsutaan `rollback()`, ja poikkeus nostetaan uudelleen. Poistot ja lisäykset ovat samassa transaktiossa, joten tietokanta jää ennalleen (E1).
-  4. Palauttaa siivoojien, asiakkaiden ja keikkojen määrät.
-- **Lifespan:** käynnistyksessä ajetaan ensin `_ensure_sqlite_directory`, sitten `recreate_schema(engine)` ja lopuksi `reset_demo_data(session)`. Jos lisäys epäonnistuu käynnistyksessä, sovellus ei käynnisty, ja virhe näkyy lokissa.
-- **Endpoint:** kutsuu `reset_demo_data`. Jos tulee mikä tahansa poikkeus, virhe kirjataan lokiin (`logger.exception`), ja vastaus on 500 `{"detail": "Demo reset failed"}` (M-1). Peräkkäiset kutsut tuottavat saman tilan (E2). Samanaikaiset kutsut sarjallistuvat SQLiten kirjoituslukon avulla (pysqliten oletusaikakatkaisu on 5 s).
+  3. Jos `reset_at` on annettu, lisää tapahtumalokiin tapahtuman `DEMO_RESET` (spec 004, M-1).
+  4. Kutsuu `commit()`. Jos jokin vaihe nostaa poikkeuksen, kutsutaan `rollback()`, ja poikkeus nostetaan uudelleen. Poistot, lisäykset ja nollaustapahtuma ovat samassa transaktiossa, joten tietokanta jää ennalleen, eikä lokiin jää riviä (E1).
+  5. Palauttaa siivoojien, asiakkaiden ja keikkojen määrät.
+- **Lifespan:** käynnistyksessä ajetaan ensin `_ensure_sqlite_directory`, sitten `recreate_schema(engine)` ja lopuksi `reset_demo_data(session)` ilman aikaa, joten tapahtumaloki on käynnistyksen jälkeen tyhjä (AC-1). Jos lisäys epäonnistuu käynnistyksessä, sovellus ei käynnisty, ja virhe näkyy lokissa.
+- **Endpoint:** kutsuu `reset_demo_data(session, reset_at=now)`, jossa `now` on nykyhetki UTC-aikana (spec 004). Jos tulee mikä tahansa poikkeus, virhe kirjataan lokiin (`logger.exception`), ja vastaus on 500 `{"detail": "Demo reset failed"}` (M-1). Peräkkäiset kutsut tuottavat saman tilan (E2). Samanaikaiset kutsut sarjallistuvat SQLiten kirjoituslukon avulla (pysqliten oletusaikakatkaisu on 5 s).
 
 ### Ajanjakso
 - `HISTORY_START = DEMO_DATE − 8 viikkoa` = ti 13.10.2026, ja `PLAN_END` = pe 18.12.2026.
@@ -270,7 +271,7 @@ Python-testit ovat tiedostoissa `backend/tests/`. Fixture `seeded_session` luo m
 | AC-8 | `test_ac8_laura_has_exactly_four_scenario_jobs` (ti ja ke: aika, alue, kunta, sisäänpääsy, Laura vakiosiivoojana ja Keravan avaimen haltijana) | yksikkö |
 | AC-9 | `test_ac9_sari_visited_lauttasaari_exactly_three_times` ja `test_ac9_laura_has_jobs_after_wednesday_and_next_week` | yksikkö |
 | sääntö | `test_history_substitute_share_between_10_and_20_percent` | yksikkö |
-| AC-10 | `test_ac10_reset_restores_initial_data` (muutetaan keikan tila ja tekijä, lisätään poissaolo, viesti ja tapahtuma → `POST /api/demo/reset` → 200 ja määrät → `snapshot` on sama kuin alkutilassa) | API |
+| AC-10 | `test_ac10_reset_restores_initial_data` (muutetaan keikan tila ja tekijä, lisätään poissaolo, viesti ja tapahtuma → `POST /api/demo/reset` → 200 ja määrät → `snapshot` ilman `audit_event`-taulua on sama kuin alkutilassa, `absence` ja `notification` ovat tyhjiä, ja tapahtumalokissa on täsmälleen yksi tapahtuma `DEMO_RESET`; spec 004, M-1) | API |
 | AC-10 | `test_ac10_reset_documented_in_openapi` (200 ja 500) | API |
 | AC-11 | Käsin: `npm run dev` → "Nollaa demo" → modaali → Peruuta (ei verkkokutsua) → uudelleen → Nollaa demo → "Nollataan…" → "Demo palautettu alkutilaan." ja health/meta haetaan uudelleen (DevTools) → Esc sulkee modaalin. Virhe: backend pysäytetään → "Demon nollaus epäonnistui…". `tsc` tarkistaa, että `useResetDemo` käyttää tyyppiä `components["schemas"]["DemoResetResponse"]`. | käsin |
 | E1 | `test_e1_failed_reset_rolls_back` (`build_seed_data` korvataan monkeypatchilla funktiolla, jonka listassa on kaksi samaa tunnistetta → 500, ja aiemmin tehty muutos on yhä kannassa) | API |
