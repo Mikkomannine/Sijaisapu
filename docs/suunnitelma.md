@@ -165,7 +165,7 @@ Valinnat perusteluineen ja hylätyt vaihtoehdot: `docs/paatokset.md` (P-001–P-
 
 | Osa | Valinta |
 |---|---|
-| Backend | Python 3.12, FastAPI, Pydantic, SQLAlchemy 2.0, SQLite |
+| Backend | Python 3.12 (uv), FastAPI, Pydantic, SQLAlchemy 2.0, SQLite |
 | Frontend | React, TypeScript, Vite, TanStack Query, Tailwind CSS, openapi-typescript |
 | Laatu ja testaus | ruff, ESLint, `tsc --noEmit`, pytest ja TestClient, Playwright (yksi pääpolun testi) |
 | Toimitus | Docker (monivaiheinen build), docker compose, GitHub Actions, Render |

@@ -59,3 +59,27 @@ Muoto: **P-nnn Otsikko** · Tila · Päivä
 **P-012 Kehityskomentojen ajotapa (Make vai npm-skriptit)** · EHDOTUS · 2026-12-01
 - Kysymys: suunnitelmassa mainitaan `make dev` ja `make types`, mutta Windowsissa ei ole Makea oletuksena.
 - Ehdotus: juureen `package.json`, jonka skriptit ajavat backendin ja frontendin komennot (`npm run dev`, `npm run types`, `npm run check`), koska Node on joka tapauksessa asennettu. Päätetään specissä 000.
+
+**P-013 Python-ympäristö: uv ja Python 3.12** · EHDOTUS · 2026-12-02
+- Päätös: backendin Python-ympäristöä ja riippuvuuksia hallitaan uv:llä. Python-versio on 3.12 kaikkialla: paikallisesti, CI:ssä, Docker-imagessa ja Renderissä. Versio kirjataan tiedostoon `backend/.python-version`, riippuvuudet tiedostoon `backend/pyproject.toml` ja koko riippuvuuspuu lukitaan tiedostoon `backend/uv.lock`. Python-komennot ajetaan muodossa `uv run --directory backend …`.
+- Perustelu:
+  - uv hakee Python 3.12:n itse, joten sitä ei tarvitse asentaa käsin
+  - lukkotiedosto tekee asennuksista toistettavia, myös transitiivisten riippuvuuksien osalta
+  - `uv run` toimii samalla tavalla Windowsissa ja Linuxissa, joten npm-skriptit eivät tarvitse venvin polkuja käsitteleviä apuskriptejä
+  - sama versio kaikkialla poistaa versioeroista johtuvat virheet.
+- Vaihtoehdot: pip ja venv Python 3.11:llä (kehittäjän aiempi valinta 2026-12-01, peruttu 2026-12-02). Siinä ei olisi lukkotiedostoa, ja venvin polut olisi pitänyt erotella käyttöjärjestelmän mukaan.
+
+**P-014 Uudet riippuvuudet specissä 000** · EHDOTUS · 2026-12-01
+- Päätös: teknologialistan lisäksi otetaan käyttöön `uvicorn[standard]` (FastAPI:n ajopalvelin), `httpx` (FastAPI:n TestClient vaatii sen, vain testeissä), `concurrently` (backend ja frontend samalla `npm run dev` -komennolla, vain kehityksessä) ja `@tailwindcss/vite` (Tailwindin virallinen Vite-plugin).
+- Perustelu: kaikki ovat valitun pinon tavanomaisia tukiosia, eivätkä ne vaikuta arkkitehtuuriin.
+- Vaihtoehdot: oma Node-skripti `concurrently`:n tilalle (enemmän koodia, sama lopputulos).
+
+**P-015 OpenAPI-skeema ja generoidut tyypit commitoidaan** · EHDOTUS · 2026-12-01
+- Päätös: `frontend/openapi.json` viedään suoraan `app.openapi()`:sta ilman käynnissä olevaa palvelinta, ja `frontend/src/api/schema.d.ts` generoidaan siitä. Molemmat commitoidaan. `npm run types:check` generoi ne uudelleen väliaikaishakemistoon ja vertaa commitoituihin.
+- Perustelu: API-muutokset näkyvät diffissä. Tarkistus on nopea ja deterministinen, eikä se vaadi palvelinta CI:ssä. Docker-build ei tarvitse Pythonia frontendin kääntämiseen.
+- Vaihtoehdot: tyypit generoidaan käynnissä olevan palvelimen `/openapi.json`-osoitteesta (hitaampi ja vaatii palvelimen), tai tyyppejä ei commitoida (diff ei näytä API-muutoksia).
+
+**P-016 Render-julkaisu Blueprintilla** · EHDOTUS · 2026-12-01
+- Päätös: Render-palvelu määritellään repoon tiedostolla `render.yaml` (Docker, ilmaisversio, Frankfurt, `autoDeploy` main-haarasta, `healthCheckPath: /api/health`).
+- Perustelu: asetukset ovat versionhallinnassa ja toistettavissa, kuten spec edellyttää.
+- Vaihtoehdot: palvelun määrittely käsin Renderin hallintapaneelissa (asetukset eivät näy repossa).

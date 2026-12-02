@@ -34,7 +34,7 @@ Kehitys etenee jokaisessa ominaisuudessa vaiheittain, ja kehittäjä hyväksyy j
 
 ## Tekniikka
 
-- Backend: Python 3.12, FastAPI, Pydantic, SQLAlchemy 2.0, SQLite, pytest, ruff
+- Backend: Python 3.12 (uv), FastAPI, Pydantic, SQLAlchemy 2.0, SQLite, pytest, ruff
 - Frontend: React, TypeScript, Vite, TanStack Query, Tailwind CSS, openapi-typescript
 - Toimitus: Docker (monivaiheinen build), docker compose, GitHub Actions, Render
 - Perustelut: `docs/paatokset.md`
