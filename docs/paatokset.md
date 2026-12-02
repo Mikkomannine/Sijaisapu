@@ -70,7 +70,7 @@ Muoto: **P-nnn Otsikko** · Tila · Päivä
 - Vaihtoehdot: pip ja venv Python 3.11:llä (kehittäjän aiempi valinta 2026-12-01, peruttu 2026-12-02). Siinä ei olisi lukkotiedostoa, ja venvin polut olisi pitänyt erotella käyttöjärjestelmän mukaan.
 
 **P-014 Uudet riippuvuudet specissä 000** · EHDOTUS · 2026-12-01
-- Päätös: teknologialistan lisäksi otetaan käyttöön `uvicorn[standard]` (FastAPI:n ajopalvelin), `httpx` (FastAPI:n TestClient vaatii sen, vain testeissä), `concurrently` (backend ja frontend samalla `npm run dev` -komennolla, vain kehityksessä) ja `@tailwindcss/vite` (Tailwindin virallinen Vite-plugin).
+- Päätös: teknologialistan lisäksi otetaan käyttöön `uvicorn[standard]` (FastAPI:n ajopalvelin), `httpx2` (FastAPI:n TestClient vaatii sen, vain testeissä. Alun perin `httpx`, mutta se vaihdettiin 2026-12-02, koska Starlette on merkinnyt sen vanhentuneeksi TestClientin kanssa), `concurrently` (backend ja frontend samalla `npm run dev` -komennolla, vain kehityksessä) ja `@tailwindcss/vite` (Tailwindin virallinen Vite-plugin).
 - Perustelu: kaikki ovat valitun pinon tavanomaisia tukiosia, eivätkä ne vaikuta arkkitehtuuriin.
 - Vaihtoehdot: oma Node-skripti `concurrently`:n tilalle (enemmän koodia, sama lopputulos).
 

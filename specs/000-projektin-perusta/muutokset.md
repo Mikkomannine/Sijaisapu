@@ -11,3 +11,13 @@
 **Päätös:** ~~Sama Python versio 3.11 paikallisesti, Dockerissa ja Renderissä.~~ (2026-12-01, peruttu)
 
 Python 3.12 kaikkialla (paikallisesti, CI:ssä, Dockerissa ja Renderissä), ja ympäristöä hallitaan uv:llä (kehittäjän päätös 2026-12-02, P-013). Specin, suunnitelman luvun 10 ja CLAUDE.md:n tekniikkarivillä lukee Python 3.12. Design on päivitetty uv:lle: `requires-python = "==3.12.*"`, ruffin `target-version = "py312"` eikä CI-matriisia. Hyväksymiskriteereihin ei tule muutoksia.
+
+## M-2 Testiriippuvuus httpx → httpx2 (pikakorjaus, 2026-12-02)
+
+**Havainto:** Starlette varoittaa: "Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead." Hyväksytyssä designissa (Tiedostot → `backend/pyproject.toml` ja Uudet päätökset → P-014) testiriippuvuutena on `httpx`.
+
+**Toteutettu:** kehittäjä pyysi vaihdon pikakorjauksena. `backend/pyproject.toml`:n dev-ryhmässä on nyt `httpx2`, ja `uv.lock` on päivitetty. P-014 on päivitetty vastaavasti. Hyväksymiskriteereihin ei tule muutoksia.
+
+**Ehdotus:** designin kaksi mainintaa (`httpx`) päivitetään muotoon `httpx2`. Hyväksytyn designin muuttaa kehittäjä.
+
+**Päätös:** (kehittäjä täyttää)
