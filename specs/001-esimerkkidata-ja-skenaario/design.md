@@ -1,6 +1,6 @@
 ---
 spec: 001
-tila: HYVÄKSYTTY  # Kehittäjä vaihtaa itse arvoon HYVÄKSYTTY
+tila: LUONNOS  # Kehittäjä vaihtaa itse arvoon HYVÄKSYTTY
 ---
 
 # 001 – Design
@@ -130,7 +130,7 @@ Reitti on tagissa `demo`, ja 500-vastaus dokumentoidaan OpenAPI:in (`responses={
   3. Kutsuu `commit()`. Jos jokin vaihe nostaa poikkeuksen, kutsutaan `rollback()`, ja poikkeus nostetaan uudelleen. Poistot ja lisäykset ovat samassa transaktiossa, joten tietokanta jää ennalleen (E1).
   4. Palauttaa siivoojien, asiakkaiden ja keikkojen määrät.
 - **Lifespan:** käynnistyksessä ajetaan ensin `_ensure_sqlite_directory`, sitten `recreate_schema(engine)` ja lopuksi `reset_demo_data(session)`. Jos lisäys epäonnistuu käynnistyksessä, sovellus ei käynnisty, ja virhe näkyy lokissa.
-- **Endpoint:** kutsuu `reset_demo_data`. Jos tulee `SQLAlchemyError`, virhe kirjataan lokiin (`logger.exception`), ja vastaus on 500. Peräkkäiset kutsut tuottavat saman tilan (E2). Samanaikaiset kutsut sarjallistuvat SQLiten kirjoituslukon avulla (pysqliten oletusaikakatkaisu on 5 s).
+- **Endpoint:** kutsuu `reset_demo_data`. Jos tulee mikä tahansa poikkeus, virhe kirjataan lokiin (`logger.exception`), ja vastaus on 500 `{"detail": "Demo reset failed"}` (M-1). Peräkkäiset kutsut tuottavat saman tilan (E2). Samanaikaiset kutsut sarjallistuvat SQLiten kirjoituslukon avulla (pysqliten oletusaikakatkaisu on 5 s).
 
 ### Ajanjakso
 - `HISTORY_START = DEMO_DATE − 8 viikkoa` = ti 13.10.2026, ja `PLAN_END` = pe 18.12.2026.

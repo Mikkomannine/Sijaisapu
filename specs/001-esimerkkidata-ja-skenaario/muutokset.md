@@ -12,4 +12,4 @@ Hyväksymiskriteereihin ei tule muutoksia.
 
 **Ehdotus:** designin Logiikka → Endpoint -kohta päivitetään muotoon "kutsuu `reset_demo_data`. Jos tulee mikä tahansa poikkeus, virhe kirjataan lokiin (`logger.exception`), ja vastaus on 500 `{"detail": "Demo reset failed"}`". Hyväksytyn designin muuttaa kehittäjä.
 
-**Päätös:**
+**Päätös:** Hyväksytty. Designin Logiikka → Endpoint -kohta päivitetään (kehittäjän päätös 2026-12-02, M-1).
