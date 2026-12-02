@@ -56,10 +56,79 @@
           }
         }
       }
+    },
+    "/api/demo/reset": {
+      "post": {
+        "tags": [
+          "demo"
+        ],
+        "summary": "Reset Demo",
+        "description": "Restores the seed data. All or nothing: on failure the database is left as it was.",
+        "operationId": "reset_demo_api_demo_reset_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoResetResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Reset failed, data unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "DemoResetResponse": {
+        "properties": {
+          "cleaners": {
+            "type": "integer",
+            "title": "Cleaners"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "jobs": {
+            "type": "integer",
+            "title": "Jobs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cleaners",
+          "customers",
+          "jobs"
+        ],
+        "title": "DemoResetResponse",
+        "description": "Row counts of the restored seed data."
+      },
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponse"
+      },
       "HealthResponse": {
         "properties": {
           "status": {

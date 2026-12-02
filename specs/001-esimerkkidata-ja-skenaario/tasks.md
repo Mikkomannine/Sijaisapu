@@ -85,7 +85,7 @@ Huomioita:
   - Tarkistus: `uv run --directory backend pytest tests/test_api_demo.py` menee läpi, ja `npm run test` menee läpi (myös spec 000:n testit, joiden `client` lisää nyt datan). Käsin: `npm run dev:api` käynnistyy, ja `/api/health` palauttaa 200.
   - Toteutettu 2026-12-02: muutettu `backend/app/main.py`, uusi `backend/tests/test_api_demo.py`. Testit `test_ac1_startup_creates_all_tables_with_seed_data`, `test_ac2_restart_restores_initial_data` ja `test_e3_startup_replaces_old_schema`: 3 passed. `npm run check`: 64 passed. Käsin: `npm run dev:api`, `/api/health` 200, ja tiedostokannassa 12/170/955 riviä ja muut taulut tyhjiä.
 
-- [ ] **T7 – Nollausrajapinta `POST /api/demo/reset`** · AC: AC-10, E1, E2 · Koko: M
+- [x] **T7 – Nollausrajapinta `POST /api/demo/reset`** · AC: AC-10, E1, E2 · Koko: M
   - Sisältö:
     - `DemoResetResponse` (`cleaners`, `customers` ja `jobs`)
     - reitti `POST /demo/reset` tagissa `demo`: `SQLAlchemyError` kirjataan lokiin, ja vastaus on 500 `{"detail": "Demo reset failed"}`. 500 dokumentoidaan OpenAPI:in.
@@ -94,6 +94,7 @@ Huomioita:
   - Testit ensin: `test_ac10_reset_restores_initial_data`, `test_ac10_reset_documented_in_openapi`, `test_e1_failed_reset_rolls_back` ja `test_e2_two_resets_give_same_state`
   - Tiedostot: `backend/app/schemas/demo.py`, `backend/app/api/demo.py`, `backend/app/api/__init__.py`, `backend/tests/test_api_demo.py`, `frontend/openapi.json` (generoitu), `frontend/src/api/schema.d.ts` (generoitu)
   - Tarkistus: `npm run check` menee läpi (myös `types:check`).
+  - Toteutettu 2026-12-02: uudet `backend/app/schemas/demo.py` ja `backend/app/api/demo.py`, muutetut `backend/app/api/__init__.py`, `backend/tests/test_api_demo.py`, `frontend/openapi.json` (generoitu) ja `frontend/src/api/schema.d.ts` (generoitu). Testit `test_ac10_reset_restores_initial_data`, `test_ac10_reset_documented_in_openapi`, `test_e1_failed_reset_rolls_back` ja `test_e2_two_resets_give_same_state`: `test_api_demo.py` 7 passed. `npm run check`: 68 passed, `types:check` exit 0.
 
 - [ ] **T8 – Banneri: "Nollaa demo" ja vahvistusmodaali** · AC: AC-11, E1 (UI), E2 (UI) · Koko: M
   - Sisältö:

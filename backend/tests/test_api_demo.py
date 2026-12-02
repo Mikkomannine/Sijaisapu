@@ -1,15 +1,16 @@
 """Spec 001: seed data at startup and demo reset."""
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, inspect, select, text, update
 from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db.session import make_engine, make_session_factory
-from app.domain.enums import JobStatus
+from app.domain.enums import JobStatus, RecipientType
 from app.main import create_app
 from app.models import Absence, AuditEvent, Cleaner, Customer, Job, Notification
 from app.seed.loader import recreate_schema, reset_demo_data
@@ -84,3 +85,117 @@ def test_e3_startup_replaces_old_schema(tmp_path: Path) -> None:
 
     with TestClient(create_app(settings)) as client, _session(client) as session:
         assert snapshot(session) == _expected_snapshot()
+
+
+def _change_everything(session: Session) -> None:
+    """Changes a job and adds an absence, a notification and an audit event."""
+    session.execute(
+        update(Job)
+        .where(Job.id == 1)
+        .values(status=JobStatus.REASSIGNED, assigned_cleaner_id=2, version=2)
+    )
+    session.add(
+        Absence(
+            cleaner_id=1,
+            start_date=date(2026, 12, 8),
+            end_date=date(2026, 12, 9),
+            recorded_at=datetime(2026, 12, 8, 7, 30),
+            recorded_by="Työnjohtaja",
+        )
+    )
+    session.add(
+        Notification(
+            job_id=1,
+            recipient_type=RecipientType.CUSTOMER,
+            recipient_id=1,
+            channel="DEMO",
+            message="Siivoojanne vaihtuu.",
+            created_at=datetime(2026, 12, 8, 7, 35),
+        )
+    )
+    session.add(
+        AuditEvent(
+            occurred_at=datetime(2026, 12, 8, 7, 35),
+            actor="Työnjohtaja",
+            action="JOB_REASSIGNED",
+            job_id=1,
+            details={"from": 1, "to": 2},
+        )
+    )
+    session.commit()
+
+
+def _expected_counts(expected: dict[str, list[tuple]]) -> dict[str, int]:
+    return {
+        "cleaners": len(expected["cleaner"]),
+        "customers": len(expected["customer"]),
+        "jobs": len(expected["job"]),
+    }
+
+
+def test_ac10_reset_restores_initial_data(client: TestClient) -> None:
+    expected = _expected_snapshot()
+    with _session(client) as session:
+        _change_everything(session)
+        assert snapshot(session) != expected
+
+    response = client.post("/api/demo/reset")
+
+    assert response.status_code == 200
+    assert response.json() == _expected_counts(expected)
+    with _session(client) as session:
+        assert snapshot(session) == expected
+        for model in (Absence, Notification, AuditEvent):
+            assert _count(session, model) == 0, model.__tablename__
+
+
+def test_ac10_reset_documented_in_openapi(client: TestClient) -> None:
+    operation = client.get("/openapi.json").json()["paths"]["/api/demo/reset"]["post"]
+
+    assert operation["tags"] == ["demo"]
+    assert {"200", "500"} <= set(operation["responses"])
+
+
+def _duplicate_cleaners() -> list[Cleaner]:
+    """Two cleaners with the same id: inserting them fails half-way through the reset."""
+    return [
+        Cleaner(
+            id=1,
+            name="Testi T.",
+            home_area="Kerava",
+            home_lat=60.403,
+            home_lon=25.105,
+            workday_start=time(8, 0),
+            workday_end=time(17, 0),
+            max_work_minutes=480,
+            no_pets=False,
+            active=True,
+        )
+        for _ in range(2)
+    ]
+
+
+def test_e1_failed_reset_rolls_back(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    with _session(client) as session:
+        _change_everything(session)
+        changed = snapshot(session)
+    monkeypatch.setattr("app.seed.loader.build_seed_data", _duplicate_cleaners)
+
+    response = client.post("/api/demo/reset")
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Demo reset failed"}
+    with _session(client) as session:
+        assert snapshot(session) == changed
+
+
+def test_e2_two_resets_give_same_state(client: TestClient) -> None:
+    expected = _expected_snapshot()
+
+    first = client.post("/api/demo/reset")
+    second = client.post("/api/demo/reset")
+
+    assert first.status_code == second.status_code == 200
+    assert first.json() == second.json() == _expected_counts(expected)
+    with _session(client) as session:
+        assert snapshot(session) == expected
