@@ -8,6 +8,7 @@ from sqlalchemy.engine import make_url
 from app.api import api_router
 from app.config import APP_NAME, Settings, load_settings
 from app.db.session import is_in_memory_sqlite, make_engine, make_session_factory
+from app.seed.loader import recreate_schema, reset_demo_data
 from app.spa import mount_frontend
 
 
@@ -22,8 +23,12 @@ def create_app(settings: Settings) -> FastAPI:
     engine = make_engine(settings.database_url)
 
     @asynccontextmanager
-    async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
+    async def lifespan(app_: FastAPI) -> AsyncGenerator[None, None]:
         _ensure_sqlite_directory(settings.database_url)
+        # Every start begins from the same seed data (spec 001). If this fails, startup fails.
+        recreate_schema(engine)
+        with app_.state.session_factory() as session:
+            reset_demo_data(session)
         yield
         engine.dispose()
 

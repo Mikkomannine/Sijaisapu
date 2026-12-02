@@ -78,11 +78,12 @@ Huomioita:
   - Tarkistus: `uv run --directory backend pytest tests/test_seed.py` menee läpi, ja `npm run test` ja `npm run lint` menevät läpi.
   - Toteutettu 2026-12-02: muutetut `backend/app/seed/scenario.py`, `backend/app/seed/generator.py` ja `backend/tests/test_seed.py`. Testit `test_ac9_sari_visited_lauttasaari_exactly_three_times` ja `test_history_substitute_share_between_10_and_20_percent`: `test_seed.py` 32 passed. `npm run check`: 61 passed. Sijaisosuus historiasta 10,5 % (82/780).
 
-- [ ] **T6 – Data luodaan käynnistyksessä** · AC: AC-1, AC-2, E3 · Koko: S
+- [x] **T6 – Data luodaan käynnistyksessä** · AC: AC-1, AC-2, E3 · Koko: S
   - Sisältö: lifespan ajaa `_ensure_sqlite_directory`-funktion jälkeen `recreate_schema(engine)` ja `reset_demo_data(session)`.
   - Testit ensin: `test_ac1_startup_creates_all_tables_with_seed_data`, `test_ac2_restart_restores_initial_data` (`tmp_path`-tiedostokanta) ja `test_e3_startup_replaces_old_schema`
   - Tiedostot: `backend/app/main.py`, `backend/tests/test_api_demo.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_api_demo.py` menee läpi, ja `npm run test` menee läpi (myös spec 000:n testit, joiden `client` lisää nyt datan). Käsin: `npm run dev:api` käynnistyy, ja `/api/health` palauttaa 200.
+  - Toteutettu 2026-12-02: muutettu `backend/app/main.py`, uusi `backend/tests/test_api_demo.py`. Testit `test_ac1_startup_creates_all_tables_with_seed_data`, `test_ac2_restart_restores_initial_data` ja `test_e3_startup_replaces_old_schema`: 3 passed. `npm run check`: 64 passed. Käsin: `npm run dev:api`, `/api/health` 200, ja tiedostokannassa 12/170/955 riviä ja muut taulut tyhjiä.
 
 - [ ] **T7 – Nollausrajapinta `POST /api/demo/reset`** · AC: AC-10, E1, E2 · Koko: M
   - Sisältö:
