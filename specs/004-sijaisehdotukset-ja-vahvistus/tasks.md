@@ -112,7 +112,17 @@ Huomioita:
   - Tiedostot: `backend/app/services/errors.py` (uusi), `backend/app/services/views.py`, `backend/app/services/assignment.py` (uusi), `backend/app/schemas/common.py`, `backend/app/schemas/candidates.py` (uusi), `backend/app/api/jobs.py` (uusi), `backend/app/api/__init__.py`, generoidut tyypit, `backend/tests/helpers.py`, `backend/tests/test_api_candidates.py` (uusi), `backend/tests/test_assignment_rules.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_api_candidates.py tests/test_assignment_rules.py` ja `npm run check` menevät läpi.
 
-- [ ] **T6 – Vahvistus `POST /api/jobs/{id}/assign`** · AC: AC-4, AC-5, AC-7, AC-8, AC-9, AC-10, AC-11, AC-22 (vahvistus) · Koko: M
+- [x] **T6 – Vahvistus `POST /api/jobs/{id}/assign`** · AC: AC-4, AC-5, AC-7, AC-8, AC-9, AC-10, AC-11, AC-22 (vahvistus) · Koko: M
+  - *Toteutettu 2026-12-02.* Tiedostot:
+    - uudet: `backend/app/schemas/assignment.py` ja `backend/tests/test_api_assign.py`
+    - muutetut: `backend/app/models/tables.py`, `backend/app/services/views.py`, `backend/app/services/schedule.py`, `backend/app/services/assignment.py`, `backend/app/schemas/jobs.py`, `backend/app/api/jobs.py` ja `backend/tests/test_api_logs.py`
+    - generoidut tyypit.
+  - `_visit_info` lukee nyt keikan alkuperäisen ajan ja kuittauksen.
+  - Tapahtuman `door_confirmed` on tosi vain, kun kuittaus tallentui (tarvittiin ja annettiin), eli se vastaa `door_confirmed_at`-kenttää.
+  - Testit:
+    - `test_api_assign.py`: designin 12 testiä (AC-7 ja AC-9 parametrisoituina 2+2 tapausta) ja lisäksi `test_assign_request_rejects_unknown_fields`
+    - `test_api_logs.py`: `test_ac22_assign_event_details` (avaimet ja arvot täsmälleen, kuvaus) ja laajennettu `test_ac22_reset_logs_only_reset_event` (poissaolo + vahvistus + nollaus → `[DEMO_RESET]`, `notification` tyhjä).
+  - Tulokset: `pytest tests/test_api_assign.py tests/test_api_logs.py tests/test_api_day.py tests/test_api_queue.py` 43 passed. `npm run check` exit 0 (354 passed).
   - Sisältö:
     - `Job.original_start_time` ja `Job.messages_sent_at` (`models/tables.py`, P-027)
     - `JobView`-malliin uudet kentät (`services/views.py`) ja niiden täyttö `_job_views`-funktiossa (`services/schedule.py`)

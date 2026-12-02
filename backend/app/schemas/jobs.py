@@ -3,6 +3,7 @@ import datetime as dt
 from pydantic import BaseModel, ConfigDict
 
 from app.domain.enums import AccessType, JobStatus
+from app.schemas.common import UtcDatetime
 
 
 class JobSummary(BaseModel):
@@ -23,6 +24,16 @@ class JobSummary(BaseModel):
     access_type: AccessType
     assigned_cleaner_id: int | None
     assigned_cleaner_name: str | None
+
+
+class JobDetail(JobSummary):
+    """A job with the fields of a confirmed substitute (spec 004)."""
+
+    original_cleaner_id: int
+    # Start time before the move to the substitute's arrival; None if not moved.
+    original_start_time: dt.time | None
+    door_confirmed_at: UtcDatetime | None
+    messages_sent_at: UtcDatetime | None
 
 
 class DayCleaner(BaseModel):

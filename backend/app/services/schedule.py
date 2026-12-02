@@ -44,6 +44,10 @@ def _job_views(session: Session, *conditions: Any) -> list[JobView]:
             access_type=customer.access_type,
             assigned_cleaner_id=job.assigned_cleaner_id,
             assigned_cleaner_name=cleaner_name,
+            original_cleaner_id=job.original_cleaner_id,
+            original_start_time=job.original_start_time,
+            door_confirmed_at=job.door_confirmed_at,
+            messages_sent_at=job.messages_sent_at,
         )
         for job, customer, cleaner_name in rows
     ]

@@ -325,6 +325,79 @@
         }
       }
     },
+    "/api/jobs/{job_id}/assign": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Assign Job",
+        "description": "Confirms the substitute. The candidates are checked again with the data of now.\n\nA late start moves the job's start time; a rejection changes nothing (AC-4-AC-12).",
+        "operationId": "assign_job_api_jobs__job_id__assign_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "JOB_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "JOB_NOT_ACTIONABLE or CANDIDATE_NOT_AVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "CLEANER_NOT_FOUND, CLEANER_INACTIVE, CLEANER_ALREADY_ASSIGNED, KEY_NOT_AVAILABLE or DOOR_CONFIRMATION_REQUIRED. A malformed request (wrong type, unknown field) gets FastAPI's validation error with a list detail instead.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/events": {
       "get": {
         "tags": [
@@ -566,6 +639,25 @@
           "KEYBOX"
         ],
         "title": "AccessType"
+      },
+      "AssignRequest": {
+        "properties": {
+          "cleaner_id": {
+            "type": "integer",
+            "title": "Cleaner Id"
+          },
+          "door_confirmed": {
+            "type": "boolean",
+            "title": "Door Confirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cleaner_id"
+        ],
+        "title": "AssignRequest"
       },
       "AuditAction": {
         "type": "string",
@@ -983,6 +1075,144 @@
           "database"
         ],
         "title": "HealthResponse"
+      },
+      "JobDetail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Start Time"
+          },
+          "end_time": {
+            "type": "string",
+            "format": "time",
+            "title": "End Time"
+          },
+          "duration_min": {
+            "type": "integer",
+            "title": "Duration Min"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "customer_id": {
+            "type": "integer",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "municipality": {
+            "type": "string",
+            "title": "Municipality"
+          },
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "access_type": {
+            "$ref": "#/components/schemas/AccessType"
+          },
+          "assigned_cleaner_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Cleaner Id"
+          },
+          "assigned_cleaner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Cleaner Name"
+          },
+          "original_cleaner_id": {
+            "type": "integer",
+            "title": "Original Cleaner Id"
+          },
+          "original_start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Start Time"
+          },
+          "door_confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Door Confirmed At"
+          },
+          "messages_sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages Sent At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "date",
+          "start_time",
+          "end_time",
+          "duration_min",
+          "status",
+          "version",
+          "customer_id",
+          "customer_name",
+          "municipality",
+          "area",
+          "access_type",
+          "assigned_cleaner_id",
+          "assigned_cleaner_name",
+          "original_cleaner_id",
+          "original_start_time",
+          "door_confirmed_at",
+          "messages_sent_at"
+        ],
+        "title": "JobDetail",
+        "description": "A job with the fields of a confirmed substitute (spec 004)."
       },
       "JobErrorCode": {
         "type": "string",

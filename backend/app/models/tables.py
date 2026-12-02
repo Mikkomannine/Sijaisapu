@@ -83,6 +83,10 @@ class Job(Base):
     original_cleaner_id: Mapped[int] = mapped_column(ForeignKey("cleaner.id"))
     status: Mapped[JobStatus] = mapped_column(_enum_column(JobStatus))
     door_confirmed_at: Mapped[dt.datetime | None] = mapped_column(DateTime)
+    # Start time before the first move; None if the time was never moved (spec 004, P-027).
+    original_start_time: Mapped[dt.time | None]
+    # When the messages of the confirmed substitute were sent (UTC); reset by a new assignment.
+    messages_sent_at: Mapped[dt.datetime | None] = mapped_column(DateTime)
     version: Mapped[int] = mapped_column(default=1)
 
 

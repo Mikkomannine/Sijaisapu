@@ -25,6 +25,10 @@ class JobView:
     access_type: AccessType
     assigned_cleaner_id: int | None
     assigned_cleaner_name: str | None
+    original_cleaner_id: int
+    original_start_time: dt.time | None
+    door_confirmed_at: dt.datetime | None
+    messages_sent_at: dt.datetime | None
 
 
 @dataclass(frozen=True)

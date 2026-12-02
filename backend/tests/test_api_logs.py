@@ -1,15 +1,24 @@
 """Spec 004: audit log GET /api/events and the events of absences and resets (AC-22, AC-23)."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import AuditEvent, Cleaner, Customer, Job
+from app.models import AuditEvent, Cleaner, Customer, Job, Notification
 from app.seed import scenario
-from tests.helpers import LAURA_ABSENCE_END, LAURA_ABSENCE_START, record_laura_absence, snapshot
+from tests.helpers import (
+    LAURA_ABSENCE_END,
+    LAURA_ABSENCE_START,
+    cleaner_by_name,
+    job_by_customer,
+    record_laura_absence,
+    snapshot,
+)
+
+TUESDAY = date(2026, 12, 8)
 
 EVENT_FIELDS = {
     "id",
@@ -79,7 +88,12 @@ def test_ac22_absence_event_without_reason(client: TestClient) -> None:
 
 def test_ac22_reset_logs_only_reset_event(client: TestClient) -> None:
     record_laura_absence(client)
-    assert len(_events(client)) == 1
+    job_id = job_by_customer(client, scenario.LAUTTASAARI_CUSTOMER_NAME, TUESDAY)
+    sari_id = cleaner_by_name(client, scenario.SARI_NAME)
+    assert (
+        client.post(f"/api/jobs/{job_id}/assign", json={"cleaner_id": sari_id}).status_code == 200
+    )
+    assert len(_events(client)) == 2
 
     response = client.post("/api/demo/reset")
 
@@ -89,6 +103,8 @@ def test_ac22_reset_logs_only_reset_event(client: TestClient) -> None:
     assert event["details"] == {}
     assert event["job_id"] is None
     assert event["description"] == "Demo nollattu alkutilaan."
+    with _session(client) as session:
+        assert session.scalar(select(func.count()).select_from(Notification)) == 0
 
 
 def test_ac22_failed_reset_logs_nothing(
@@ -155,3 +171,64 @@ def test_ac23_same_time_ordered_by_id_with_customer(client: TestClient) -> None:
     assert (first["job_id"], first["customer_name"]) == (job_id, customer_name)
     assert (second["job_id"], second["customer_name"]) == (None, None)
     assert first["occurred_at"] == "2026-12-08T07:30:00Z"
+
+
+ASSIGN_DETAIL_KEYS = {
+    "cleaner_id",
+    "cleaner_name",
+    "previous_cleaner_id",
+    "previous_cleaner_name",
+    "original_cleaner_id",
+    "customer_name",
+    "area",
+    "date",
+    "planned_start_time",
+    "start_time",
+    "lateness_min",
+    "door_confirmed",
+    "door_confirmed_at",
+}
+
+
+def test_ac22_assign_event_details(client: TestClient) -> None:
+    record_laura_absence(client)
+    job_id = job_by_customer(client, scenario.LEPPAVAARA_CUSTOMER_NAME, TUESDAY)
+    marko_id = cleaner_by_name(client, scenario.MARKO_NAME)
+    laura_id = cleaner_by_name(client, scenario.LAURA_NAME)
+
+    response = client.post(
+        f"/api/jobs/{job_id}/assign", json={"cleaner_id": marko_id, "door_confirmed": True}
+    )
+
+    assert response.status_code == 200, response.text
+    event = _events(client)[0]
+    assert event["action"] == "JOB_ASSIGNED"
+    assert (event["job_id"], event["customer_name"]) == (
+        job_id,
+        scenario.LEPPAVAARA_CUSTOMER_NAME,
+    )
+    details = event["details"]
+    assert set(details) == ASSIGN_DETAIL_KEYS
+    confirmed_at = details.pop("door_confirmed_at")
+    assert details == {
+        "cleaner_id": marko_id,
+        "cleaner_name": scenario.MARKO_NAME,
+        "previous_cleaner_id": laura_id,
+        "previous_cleaner_name": scenario.LAURA_NAME,
+        "original_cleaner_id": laura_id,
+        "customer_name": scenario.LEPPAVAARA_CUSTOMER_NAME,
+        "area": "Leppävaara",
+        "date": "2026-12-08",
+        "planned_start_time": "12:30:00",
+        "start_time": "13:15:00",
+        "lateness_min": 45,
+        "door_confirmed": True,
+    }
+    # The same moment as on the job, stored as naive UTC like the other times.
+    assert datetime.fromisoformat(confirmed_at) == datetime.fromisoformat(
+        response.json()["door_confirmed_at"].removesuffix("Z")
+    )
+    assert event["description"] == (
+        "Marko N. vahvistettu sijaiseksi: Koti Lehtimäki (Leppävaara) ti 8.12.2026 klo 13.15. "
+        "Alkamisaika siirtyi (suunniteltu klo 12.30). Oven avaus varmistettu asiakkaalta."
+    )

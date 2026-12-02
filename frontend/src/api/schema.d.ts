@@ -162,6 +162,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign Job
+         * @description Confirms the substitute. The candidates are checked again with the data of now.
+         *
+         *     A late start moves the job's start time; a rejection changes nothing (AC-4-AC-12).
+         */
+        post: operations["assign_job_api_jobs__job_id__assign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -290,6 +312,16 @@ export interface components {
          * @enum {string}
          */
         AccessType: "CUSTOMER_OPENS" | "KEY_OFFICE" | "KEY_WITH_CLEANER" | "KEYBOX";
+        /** AssignRequest */
+        AssignRequest: {
+            /** Cleaner Id */
+            cleaner_id: number;
+            /**
+             * Door Confirmed
+             * @default false
+             */
+            door_confirmed: boolean;
+        };
         /**
          * AuditAction
          * @enum {string}
@@ -448,6 +480,55 @@ export interface components {
              * @enum {string}
              */
             database: "ok" | "error";
+        };
+        /**
+         * JobDetail
+         * @description A job with the fields of a confirmed substitute (spec 004).
+         */
+        JobDetail: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /** Duration Min */
+            duration_min: number;
+            status: components["schemas"]["JobStatus"];
+            /** Version */
+            version: number;
+            /** Customer Id */
+            customer_id: number;
+            /** Customer Name */
+            customer_name: string;
+            /** Municipality */
+            municipality: string;
+            /** Area */
+            area: string;
+            access_type: components["schemas"]["AccessType"];
+            /** Assigned Cleaner Id */
+            assigned_cleaner_id: number | null;
+            /** Assigned Cleaner Name */
+            assigned_cleaner_name: string | null;
+            /** Original Cleaner Id */
+            original_cleaner_id: number;
+            /** Original Start Time */
+            original_start_time: string | null;
+            /** Door Confirmed At */
+            door_confirmed_at: string | null;
+            /** Messages Sent At */
+            messages_sent_at: string | null;
         };
         /**
          * JobErrorCode
@@ -800,6 +881,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_job_api_jobs__job_id__assign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDetail"];
+                };
+            };
+            /** @description JOB_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+            /** @description JOB_NOT_ACTIONABLE or CANDIDATE_NOT_AVAILABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+            /** @description CLEANER_NOT_FOUND, CLEANER_INACTIVE, CLEANER_ALREADY_ASSIGNED, KEY_NOT_AVAILABLE or DOOR_CONFIRMATION_REQUIRED. A malformed request (wrong type, unknown field) gets FastAPI's validation error with a list detail instead. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
                 };
             };
         };
