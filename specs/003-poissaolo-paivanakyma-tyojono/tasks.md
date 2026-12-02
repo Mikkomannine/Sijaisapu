@@ -36,7 +36,8 @@ Huomioita:
   - Tiedostot: `backend/app/domain/absences.py` (uusi), `backend/app/domain/texts.py`, `backend/tests/test_absence_rules.py` (uusi)
   - Tarkistus: `uv run --directory backend pytest tests/test_absence_rules.py` ja `npm run check` menevät läpi.
 
-- [ ] **T2 – Arkipäivänavigointi ja konfiguraatio** · AC: AC-19 (yksikkö) · Koko: S
+- [x] **T2 – Arkipäivänavigointi ja konfiguraatio** · AC: AC-19 (yksikkö) · Koko: S
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/calendar.py` (uusi), `backend/app/config.py`, `backend/app/seed/generator.py` ja `backend/tests/test_absence_rules.py`. Testit: `test_adjacent_workdays` (11 parametria: välin alku ja loppu, välin sisällä, perjantai → maanantai, maanantai → perjantai, la ja su, välin ulkopuolella ennen ja jälkeen sekä viikonloppu heti välin jälkeen). `test_absence_rules.py`, `test_seed.py` ja `test_api_demo.py` yhteensä 110 passed, joten data ei muuttunut. `npm run check` exit 0 (235 passed).
   - Sisältö:
     - `adjacent_workdays(day, first, last)`
     - `config.py`: `PLAN_END_DATE = date(2026, 12, 18)` ja `DEFAULT_ACTOR = "Työnjohtaja"`

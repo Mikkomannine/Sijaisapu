@@ -14,7 +14,7 @@ import random
 from dataclasses import dataclass
 from datetime import date, time, timedelta
 
-from app.config import DEMO_DATE
+from app.config import DEMO_DATE, PLAN_END_DATE
 from app.domain.enums import AccessType, JobStatus
 from app.models import Base, Cleaner, Customer, Job
 from app.seed import scenario
@@ -32,7 +32,7 @@ SEED = 20261208
 
 # Visit history covers 8 weeks before the demo day; planned jobs run to the end of next week.
 HISTORY_START = DEMO_DATE - timedelta(weeks=8)  # Tue 13.10.2026
-PLAN_END = date(2026, 12, 18)
+PLAN_END = PLAN_END_DATE
 # Monday of week 0. History weeks are 0-7, week 8 is the demo week and week 9 the next one.
 WEEK_ZERO_MONDAY = date(2026, 10, 12)
 

@@ -11,6 +11,7 @@ from app.domain.absences import (
     periods_overlap,
     validate_absence_dates,
 )
+from app.domain.calendar import adjacent_workdays
 from app.domain.enums import JobStatus
 from app.domain.texts import format_date_fi, format_date_range_fi
 
@@ -127,3 +128,27 @@ def test_format_date_fi(day: date, expected: str) -> None:
 )
 def test_format_date_range_fi(start: date, end: date | None, expected: str) -> None:
     assert format_date_range_fi(start, end) == expected
+
+
+FIRST = TUE_8
+LAST = date(2026, 12, 18)  # Friday
+
+
+@pytest.mark.parametrize(
+    ("day", "expected"),
+    [
+        (TUE_8, (None, WED_9)),  # first day of range
+        (WED_9, (TUE_8, THU_10)),
+        (FRI_11, (THU_10, date(2026, 12, 14))),  # Friday -> Monday
+        (date(2026, 12, 14), (FRI_11, date(2026, 12, 15))),  # Monday -> Friday back
+        (SAT_12, (FRI_11, date(2026, 12, 14))),  # weekend
+        (SUN_13, (FRI_11, date(2026, 12, 14))),
+        (LAST, (date(2026, 12, 17), None)),  # last day of range
+        (MON_7, (None, TUE_8)),  # before range
+        (date(2026, 12, 1), (None, TUE_8)),  # well before range
+        (date(2026, 12, 21), (LAST, None)),  # after range
+        (date(2026, 12, 19), (LAST, None)),  # weekend right after range
+    ],
+)
+def test_adjacent_workdays(day: date, expected: tuple[date | None, date | None]) -> None:
+    assert adjacent_workdays(day, FIRST, LAST) == expected

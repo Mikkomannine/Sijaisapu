@@ -9,6 +9,11 @@ APP_NAME = "Sijaisapu"
 
 # Fixed demo day keeps scenarios and tests deterministic (decision P-007).
 DEMO_DATE = date(2026, 12, 8)
+# Last day of planned jobs in the demo data; the day view navigates DEMO_DATE..PLAN_END_DATE.
+PLAN_END_DATE = date(2026, 12, 18)
+
+# Recorder of supervisor actions until the demo has users.
+DEFAULT_ACTOR = "Työnjohtaja"
 
 # Office location (plan chapter 5.3). Postal area centre of 00370 Pitäjänmäki, approximate.
 OFFICE_AREA = "Pitäjänmäki"
