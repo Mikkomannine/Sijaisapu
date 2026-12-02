@@ -1,4 +1,23 @@
-"""Finnish time and duration formats for reasons shown to the supervisor."""
+"""Finnish date, time and duration formats for texts shown to the supervisor."""
+
+from datetime import date
+
+# Fixed table so the output does not depend on the system locale.
+_WEEKDAYS_FI = ("ma", "ti", "ke", "to", "pe", "la", "su")
+
+
+def format_date_fi(d: date) -> str:
+    """Date as "ti 8.12.2026"."""
+    return f"{_WEEKDAYS_FI[d.weekday()]} {d.day}.{d.month}.{d.year}"
+
+
+def format_date_range_fi(start: date, end: date | None) -> str:
+    """Period as "ti 8.12.2026–ke 9.12.2026", one day if equal, "… alkaen" if open."""
+    if end is None:
+        return f"{format_date_fi(start)} alkaen"
+    if end == start:
+        return format_date_fi(start)
+    return f"{format_date_fi(start)}–{format_date_fi(end)}"
 
 
 def format_clock(minutes: int) -> str:

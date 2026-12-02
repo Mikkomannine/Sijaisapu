@@ -23,7 +23,8 @@ Huomioita:
 
 ### Backend
 
-- [ ] **T1 – Poissaolon säännöt ja päivämäärätekstit (domain)** · AC: AC-2, AC-5, AC-7 (yksikkö) · Koko: S
+- [x] **T1 – Poissaolon säännöt ja päivämäärätekstit (domain)** · AC: AC-2, AC-5, AC-7 (yksikkö) · Koko: S
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/absences.py` (uusi), `backend/app/domain/texts.py` ja `backend/tests/test_absence_rules.py` (uusi). Testit: `test_ac2_is_affected_by_absence` (6 tilaa × 4 päivää), `test_ac2_affected_statuses_are_scheduled_and_reassigned`, `test_ac5_validate_absence_dates` (10 parametria, myös tarkistusjärjestys, `start == end` ja `start == today`), `test_ac7_periods_overlap` (12 parametria), `test_absence_error_codes`, `test_format_date_fi` (8 parametria) ja `test_format_date_range_fi` (3 parametria), yhteensä 59 passed. `npm run check` exit 0 (224 passed).
   - Sisältö:
     - `AbsenceErrorCode` (kuusi koodia)
     - `AFFECTED_STATUSES`
