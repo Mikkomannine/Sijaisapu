@@ -123,3 +123,23 @@ Muoto: **P-nnn Otsikko** · Tila · Päivä
 - Päätös: kun pyyntö rikkoo liiketoimintasääntöä, rajapinta palauttaa rungon `{"code": "...", "detail": "..."}`. `code` on koneluettava (StrEnum, näkyy OpenAPI-skeemassa), ja `detail` on suomenkielinen viesti, jonka käyttöliittymä näyttää sellaisenaan. Säännön rikkominen palauttaa 422:n ja ristiriita olemassa olevan tilan kanssa (esim. päällekkäinen poissaolo) 409:n. FastAPI:n omat validointivirheet (tyyppivirheet ja ylimääräiset kentät) säilyvät ennallaan. Frontendin `ApiError` lukee kentät `code` ja `detail`. (spec 003)
 - Perustelu: käyttäjä näkee virheen syyn suomeksi, ja testit ja frontend voivat tunnistaa virheen koodista. Sama muoto käy specin 004 virheeseen `422 DOOR_CONFIRMATION_REQUIRED` ja specin 007 versioristiriitaan (`409`).
 - Vaihtoehdot: FastAPI:n `HTTPException`, jonka `detail` on pelkkä teksti (ei koodia, ja frontend joutuisi tunnistamaan virheen tekstistä), tai oma `RequestValidationError`-käsittelijä kaikille virheille (muuttaisi myös olemassa olevien rajapintojen validointivirheiden muodon).
+
+**P-025 Viestit `NotificationSender`-protokollan kautta, `DemoOutbox` pyynnön transaktiossa** · HYVÄKSYTTY · 2026-12-02
+- Päätös: viestit lähetetään protokollan `NotificationSender.send(message, *, now)` kautta. Demototeutus `DemoOutbox(session)` lisää `notification`-rivin pyynnön sessioon ilman committia, ja kutsuva palvelu tekee commitin yhdessä keikan muutoksen ja tapahtuman kanssa. Rajapinta saa lähettäjän FastAPI:n riippuvuudesta `get_notification_sender`, jonka testit voivat korvata (`dependency_overrides`). (spec 004)
+- Perustelu: viesti, keikan aikaleima ja tapahtuma tallentuvat yhdessä tai eivät ollenkaan (spec 004 E6). Oikean viestipalvelun voi myöhemmin kytkeä samaan protokollaan (suunnitelman luku 7).
+- Vaihtoehdot: lähettäjä, joka tekee oman committinsa (viesti voisi jäädä lokiin, vaikka keikan muutos epäonnistuu), tai erillinen lähtevien viestien jono, joka käsitellään committin jälkeen (outbox-malli). Jälkimmäinen sopii oikealle viestipalvelulle ja kirjataan jatkokehitykseksi.
+
+**P-026 Tapahtumaloki: tapahtuma samassa transaktiossa, kuvaus lukuhetkellä** · HYVÄKSYTTY · 2026-12-02
+- Päätös: palvelufunktio lisää onnistuneesta toimenpiteestä yhden `audit_event`-rivin ennen committia (`services/audit.add_event`). Toiminto on StrEnum `AuditAction`. Lisätiedot (`details`, JSON) sisältävät tunnisteet ja nimet tapahtumahetkellä. Suomenkielinen kuvaus muodostetaan lukuhetkellä puhtaalla funktiolla `describe_event`. Tekijä on `DEFAULT_ACTOR`. (spec 004)
+- Perustelu: hylätty tai epäonnistunut toimenpide ei jätä lokiin riviä. Kuvaus pysyy yhdenmukaisena, ja sen voi testata ilman tietokantaa. Specit 005 ja 009 käyttävät samaa mallia.
+- Vaihtoehdot: kuvaus tallennettuna riville (sama tieto kahdessa paikassa) tai tapahtumat SQLAlchemyn tapahtumakuuntelijoista (piilotettu logiikka, vaikea testata).
+
+**P-027 Keikan kentät `original_start_time` ja `messages_sent_at`** · HYVÄKSYTTY · 2026-12-02
+- Päätös: tauluun `job` lisätään `original_start_time` (alkamisaika ennen ensimmäistä siirtoa, nullable) ja `messages_sent_at` (vahvistuksen viestien lähetysaika, nullable). Vahvistus nollaa kentän `messages_sent_at`. (spec 004)
+- Perustelu: asiakkaan viesti tarvitsee alkuperäisen ajan (spec 004 AC-16), ja kertalähetyksen sääntö (AC-19) tarvitsee lähetystiedon. Ne ovat keikan tilaa, eikä niitä johdeta tapahtumalokin JSON-rakenteesta. Spec 009 voi nollata lähetystiedon uudelle sijaiselle.
+- Vaihtoehdot: tiedot luetaan tapahtumalokista (sääntö riippuisi lokin rakenteesta) tai lähetys tunnistetaan viestilokin riveistä (ei toimi, kun lähettäjä on korvattu, eikä erota P2-kysymystä).
+
+**P-028 Ajanhetket rajapinnassa UTC-merkinnällä** · HYVÄKSYTTY · 2026-12-02
+- Päätös: kanta tallentaa ajanhetket naiivina UTC-aikana (spec 003). Uudet skeemat käyttävät tyyppiä `UtcDatetime`, joka lisää naiiviin arvoon aikavyöhykkeen UTC, joten JSON-arvossa on merkintä `Z`. Frontend näyttää ajat Helsingin ajassa (`Intl.DateTimeFormat`, `timeZone: 'Europe/Helsinki'`). (spec 004)
+- Perustelu: ilman merkintää selain tulkitsee ajan paikalliseksi, ja lokin ajat näkyisivät kaksi tuntia väärin.
+- Vaihtoehdot: aikavyöhykkeellinen sarake kantaan (SQLite ei tallenna aikavyöhykettä) tai muunnos frontendissä olettaen UTC (sopimus ei näkyisi OpenAPI-skeemassa). Specin 003 `AbsenceOut.recorded_at` jää ennalleen, ja se on kirjattu havaintona.

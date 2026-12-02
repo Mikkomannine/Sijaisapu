@@ -1,0 +1,29 @@
+# 004 – Muutosehdotukset
+
+## M-1 Specin 001 AC-10 ja nollauksen kirjaus tapahtumalokiin (design, 2026-12-02)
+
+**Havainto:** specin 001 AC-10:n mukaan nollauksen jälkeen "poissaolot, viestit ja tapahtumat ovat tyhjiä", ja testi `test_ac10_reset_restores_initial_data` tarkistaa, että `audit_event` on tyhjä. Specin 004 AC-22 (kehittäjän päätös 2026-12-02) vaatii, että nollaus kirjataan ja että lokissa on nollauksen jälkeen vain nollaustapahtuma. Specissä 001 tätä on jo ennakoitu ("Nollaus kirjataan tapahtumalokiin, kun loki toteutetaan specissä 004"), mutta AC-10:n tekstiä ei ole päivitetty.
+
+**Ehdotus:**
+1. Specin 001 AC-10:n loppuun tulee: "Poissaolot ja viestit ovat tyhjiä, ja tapahtumalokissa on vain nollaustapahtuma (spec 004)."
+2. Testi `test_ac10_reset_restores_initial_data` vertaa snapshotia ilman `audit_event`-taulua ja tarkistaa, että lokissa on täsmälleen yksi tapahtuma `DEMO_RESET` (specin 004 design, testisuunnitelma).
+
+Specin 001 AC-1 (loki on tyhjä käynnistyksen jälkeen) ei muutu, koska käynnistys ei kirjaa lokiin.
+
+**Vaikutus:** muuttuu yksi kriteeri specissä 001 ja yksi testi. Toteutus kuuluu specin 004 tehtävään, joka lisää nollauksen kirjauksen.
+
+**Päätös:** Hyväksytty. Specin 001 AC-10:n teksti päivitetään ja testi tarkistaa, että lokissa on nollaustapahtuma (kehittäjän päätös 2026-12-02, M-1).
+
+## M-2 Ei-aktiivisen siivoojan virhekoodi (AC-7) (design, 2026-12-02)
+
+**Havainto:** specin AC-7 mukaan tuntematon ja ei-aktiivinen siivooja hylätään koodilla `CLEANER_NOT_FOUND`, "sama koodi kuin specissä 003". Specissä 003 ei-aktiivisella siivoojalla on kuitenkin oma koodinsa `CLEANER_INACTIVE` (spec 003 design, virhekoodit). Kriteerin teksti on siis ristiriidassa perustelunsa kanssa.
+
+**Vaihtoehdot:**
+1. **Specin mukaan** (designin nykyinen ratkaisu): molemmat tapaukset saavat koodin `CLEANER_NOT_FOUND`. Viesti erottaa ne ("Siivoojaa ei löydy." / "Siivooja X ei ole aktiivinen.").
+2. **Yhtenäinen specin 003 kanssa:** ei-aktiivinen siivooja saa koodin `CLEANER_INACTIVE` (422) samalla viestillä kuin specissä 003. AC-7:n teksti päivitetään.
+
+**Suositus:** vaihtoehto 2. Samasta tilanteesta tulee sama koodi kaikissa rajapinnoissa. Muutos on designissa ja testissä yhden rivin kokoinen.
+
+**Vaikutus:** AC-7:n teksti, `JobErrorCode`-enumiin uusi arvo ja testin `test_ac7_unknown_or_inactive_cleaner_rejected` parametrit.
+
+**Päätös:** Hyväksytty. Ei-aktiivinen siivooja saa koodin `CLEANER_INACTIVE` (422) ja AC-7:n teksti päivitetään (kehittäjän päätös 2026-12-02, M-2).
