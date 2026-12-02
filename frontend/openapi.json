@@ -271,6 +271,32 @@
           }
         }
       }
+    },
+    "/api/events": {
+      "get": {
+        "tags": [
+          "logs"
+        ],
+        "summary": "Read Events",
+        "description": "Audit log, newest first, with a Finnish description of each event.",
+        "operationId": "read_events_api_events_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEventOut"
+                  },
+                  "type": "array",
+                  "title": "Response Read Events Api Events Get"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -487,6 +513,80 @@
           "KEYBOX"
         ],
         "title": "AccessType"
+      },
+      "AuditAction": {
+        "type": "string",
+        "enum": [
+          "ABSENCE_RECORDED",
+          "JOB_ASSIGNED",
+          "MESSAGES_SENT",
+          "DOOR_QUESTION_SENT",
+          "DEMO_RESET"
+        ],
+        "title": "AuditAction"
+      },
+      "AuditEventOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "action": {
+            "$ref": "#/components/schemas/AuditAction"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "occurred_at",
+          "actor",
+          "action",
+          "description",
+          "job_id",
+          "customer_name",
+          "details"
+        ],
+        "title": "AuditEventOut"
       },
       "DayCleaner": {
         "properties": {

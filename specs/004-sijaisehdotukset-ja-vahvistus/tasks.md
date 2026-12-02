@@ -58,7 +58,15 @@ Huomioita:
 
 ### Backend
 
-- [ ] **T4 – Tapahtumaloki: `GET /api/events`, poissaolon ja nollauksen kirjaus** · AC: AC-22 (poissaolo ja nollaus), AC-23 · Koko: M
+- [x] **T4 – Tapahtumaloki: `GET /api/events`, poissaolon ja nollauksen kirjaus** · AC: AC-22 (poissaolo ja nollaus), AC-23 · Koko: M
+  - *Toteutettu 2026-12-02.* Tiedostot:
+    - uudet: `backend/app/services/audit.py`, `backend/app/schemas/common.py`, `backend/app/schemas/events.py`, `backend/app/api/logs.py` ja `backend/tests/test_api_logs.py`
+    - muutetut: `backend/app/services/views.py`, `backend/app/services/absences.py`, `backend/app/seed/loader.py`, `backend/app/api/demo.py`, `backend/app/api/__init__.py`, `backend/tests/helpers.py` ja `backend/tests/test_api_demo.py`
+    - generoidut tyypit
+    - M-4 (hyväksytty): `backend/tests/test_api_absences.py`.
+  - Testit (`test_api_logs.py`): `test_ac23_log_empty_after_startup`, `test_ac22_absence_event_without_reason`, `test_ac22_reset_logs_only_reset_event`, `test_ac22_failed_reset_logs_nothing`, `test_ac23_events_newest_first` ja lisäksi `test_ac23_same_time_ordered_by_id_with_customer` (sama aika → `id`, asiakkaan nimi ulkoliitoksella, `Z`-pääte).
+  - Specin 001 testit (M-1): `test_ac10_reset_restores_initial_data` ja samalla perusteella myös `test_e2_two_resets_give_same_state` vertaavat snapshotia ilman `audit_event`-taulua ja tarkistavat, että lokissa on täsmälleen yksi `DEMO_RESET`. Designin mukaan E2-testi olisi pysynyt ennallaan, mutta se tekee nollaukset API:n kautta, joten AC-22 koskee myös sitä.
+  - Tulokset: `pytest tests/test_api_logs.py tests/test_api_demo.py tests/test_api_absences.py` 42 passed. `npm run check` exit 0 (331 passed).
   - Sisältö:
     - `services/audit.py`: `add_event` (ei committia) ja `list_events` (ulkoliitos `job` → `customer`, järjestys `occurred_at DESC, id DESC`, kuvaus `describe_event`-funktiolla)
     - `EventView` (`services/views.py`)

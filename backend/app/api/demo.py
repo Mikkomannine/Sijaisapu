@@ -1,3 +1,4 @@
+import datetime as dt
 import logging
 from typing import Annotated
 
@@ -22,7 +23,7 @@ router = APIRouter(prefix="/demo", tags=["demo"])
 def reset_demo(db: Annotated[Session, Depends(get_db)]) -> DemoResetResponse | JSONResponse:
     """Restores the seed data. All or nothing: on failure the database is left as it was."""
     try:
-        counts = reset_demo_data(db)
+        counts = reset_demo_data(db, reset_at=dt.datetime.now(dt.UTC).replace(tzinfo=None))
     # Any failure, not only a database error: the loader has already rolled back (M-1).
     except Exception:
         logger.exception("Demo reset failed")

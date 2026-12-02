@@ -1,0 +1,157 @@
+"""Spec 004: audit log GET /api/events and the events of absences and resets (AC-22, AC-23)."""
+
+from datetime import datetime
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import AuditEvent, Cleaner, Customer, Job
+from app.seed import scenario
+from tests.helpers import LAURA_ABSENCE_END, LAURA_ABSENCE_START, record_laura_absence, snapshot
+
+EVENT_FIELDS = {
+    "id",
+    "occurred_at",
+    "actor",
+    "action",
+    "description",
+    "job_id",
+    "customer_name",
+    "details",
+}
+ABSENCE_DETAIL_KEYS = {
+    "cleaner_id",
+    "cleaner_name",
+    "start_date",
+    "end_date",
+    "affected_count",
+    "job_ids",
+}
+
+
+def _session(client: TestClient) -> Session:
+    return client.app.state.session_factory()
+
+
+def _events(client: TestClient) -> list[dict]:
+    response = client.get("/api/events")
+    assert response.status_code == 200
+    return response.json()
+
+
+def _is_utc_timestamp(value: str) -> bool:
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return value.endswith("Z") and parsed.utcoffset() is not None and not parsed.utcoffset()
+
+
+def test_ac23_log_empty_after_startup(client: TestClient) -> None:
+    assert _events(client) == []
+
+
+def test_ac22_absence_event_without_reason(client: TestClient) -> None:
+    recorded = record_laura_absence(client)
+
+    [event] = _events(client)
+
+    assert event["action"] == "ABSENCE_RECORDED"
+    assert event["actor"] == "Työnjohtaja"
+    assert event["job_id"] is None
+    assert event["customer_name"] is None
+    assert set(event["details"]) == ABSENCE_DETAIL_KEYS
+    with _session(client) as session:
+        laura_id = session.scalars(
+            select(Cleaner.id).where(Cleaner.name == scenario.LAURA_NAME)
+        ).one()
+    assert event["details"] == {
+        "cleaner_id": laura_id,
+        "cleaner_name": scenario.LAURA_NAME,
+        "start_date": LAURA_ABSENCE_START.isoformat(),
+        "end_date": LAURA_ABSENCE_END.isoformat(),
+        "affected_count": 4,
+        "job_ids": [job["id"] for job in recorded["affected_jobs"]],
+    }
+    assert event["description"] == (
+        "Poissaolo kirjattu: Laura K. ti 8.12.2026–ke 9.12.2026. 4 keikkaa työjonoon."
+    )
+
+
+def test_ac22_reset_logs_only_reset_event(client: TestClient) -> None:
+    record_laura_absence(client)
+    assert len(_events(client)) == 1
+
+    response = client.post("/api/demo/reset")
+
+    assert response.status_code == 200
+    [event] = _events(client)
+    assert event["action"] == "DEMO_RESET"
+    assert event["details"] == {}
+    assert event["job_id"] is None
+    assert event["description"] == "Demo nollattu alkutilaan."
+
+
+def test_ac22_failed_reset_logs_nothing(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec 001 E1: a failed reset rolls back, and no reset event is written."""
+    record_laura_absence(client)
+    with _session(client) as session:
+        before = snapshot(session)
+
+    def _fail() -> list:
+        raise RuntimeError("seed data failed")
+
+    monkeypatch.setattr("app.seed.loader.build_seed_data", _fail)
+
+    response = client.post("/api/demo/reset")
+
+    assert response.status_code == 500
+    with _session(client) as session:
+        assert snapshot(session) == before
+    assert [e["action"] for e in _events(client)] == ["ABSENCE_RECORDED"]
+
+
+def test_ac23_events_newest_first(client: TestClient) -> None:
+    assert client.post("/api/demo/reset").status_code == 200
+    record_laura_absence(client)
+
+    events = _events(client)
+
+    assert [e["action"] for e in events] == ["ABSENCE_RECORDED", "DEMO_RESET"]
+    for event in events:
+        assert set(event) == EVENT_FIELDS
+        assert event["actor"] == "Työnjohtaja"
+        assert isinstance(event["description"], str) and event["description"]
+        assert _is_utc_timestamp(event["occurred_at"]), event["occurred_at"]
+    assert events[0]["occurred_at"] >= events[1]["occurred_at"]
+    assert events[0]["id"] > events[1]["id"]
+
+
+def test_ac23_same_time_ordered_by_id_with_customer(client: TestClient) -> None:
+    """Equal times are ordered by id; an event of a job carries the customer name."""
+    at = datetime(2026, 12, 8, 7, 30)
+    with _session(client) as session:
+        job_id, customer_name = session.execute(
+            select(Job.id, Customer.name).join(Customer).order_by(Job.id).limit(1)
+        ).one()
+        session.add_all(
+            [
+                AuditEvent(occurred_at=at, actor="Työnjohtaja", action="DEMO_RESET", details={}),
+                AuditEvent(
+                    occurred_at=at,
+                    actor="Työnjohtaja",
+                    action="DEMO_RESET",
+                    job_id=job_id,
+                    details={},
+                ),
+            ]
+        )
+        session.commit()
+
+    first, second = _events(client)
+
+    assert first["id"] > second["id"]
+    assert (first["job_id"], first["customer_name"]) == (job_id, customer_name)
+    assert (second["job_id"], second["customer_name"]) == (None, None)
+    assert first["occurred_at"] == "2026-12-08T07:30:00Z"

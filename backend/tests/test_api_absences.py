@@ -177,7 +177,8 @@ def test_ac3_other_jobs_unchanged(client: TestClient) -> None:
     assert {JobStatus.SCHEDULED, JobStatus.DONE} <= laura_statuses
     assert JobStatus.NEEDS_ACTION not in laura_statuses
     for table in before:
-        if table not in {"job", "absence"}:
+        # The absence event is checked in spec 004 (M-4).
+        if table not in {"job", "absence", "audit_event"}:
             assert after[table] == before[table], table
 
 

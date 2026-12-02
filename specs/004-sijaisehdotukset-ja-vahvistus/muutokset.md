@@ -41,3 +41,13 @@ Specin 001 AC-1 (loki on tyhjä käynnistyksen jälkeen) ei muutu, koska käynni
 **Vaikutus:** designin kohta "Domain: viestit" (`cleaner_message`-funktion allekirjoitus) ja T8:n palvelu, joka välittää arvon. Muut tiedostot eivät muutu.
 
 **Päätös:** Hyväksytty vaihtoehto 1: `cleaner_message(visit, *, office_area: str)`, ja palvelu antaa arvon `config.OFFICE_AREA` (kehittäjän päätös 2026-12-02, M-3).
+
+## M-4 Specin 003 testi olettaa, ettei poissaolon kirjaus muuta muita tauluja (T4, 2026-12-02)
+
+**Havainto:** T4:ssä `record_absence` alkaa lisätä `ABSENCE_RECORDED`-tapahtuman (AC-22). Specin 003 testi `test_ac3_other_jobs_unchanged` (`backend/tests/test_api_absences.py`) tarkistaa lopuksi, että kaikki taulut paitsi `job` ja `absence` pysyvät kirjauksessa ennallaan. `audit_event`-tauluun tulee nyt rivi, joten testi kaatuu. Tiedosto ei kuulu T4:n tiedostolistaan, eikä designissa mainita tätä testiä (vain specin 001 testi, M-1). Specin 003 AC-3 koskee pelkkiä keikkoja ("muiden siivoojien keikat … eivät muutu"), joten kriteeri ei muutu. Muuttuu vain testin lisätarkistus.
+
+**Ehdotus:** testissä `test_ac3_other_jobs_unchanged` sallitaan muutos myös taulussa `audit_event` (`{"job", "absence", "audit_event"}`). Tapahtuman sisällön tarkistaa specin 004 testi `test_ac22_absence_event_without_reason`. Muut taulut (`cleaner`, `customer`, `notification`) tarkistetaan edelleen.
+
+**Vaikutus:** yksi rivi testissä `backend/tests/test_api_absences.py`. Tiedosto lisätään T4:n muutettaviin tiedostoihin. Specin 003 kriteerit ja tuotantokoodi eivät muutu.
+
+**Päätös:** Hyväksytty. Testi sallii muutoksen myös taulussa `audit_event`, ja `test_api_absences.py` muutetaan T4:ssä (kehittäjän päätös 2026-12-02, M-4).

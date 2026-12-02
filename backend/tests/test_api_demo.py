@@ -144,9 +144,16 @@ def test_ac10_reset_restores_initial_data(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.json() == _expected_counts(expected)
     with _session(client) as session:
-        assert snapshot(session) == expected
-        for model in (Absence, Notification, AuditEvent):
+        # The reset itself is logged (spec 004 AC-22, M-1): compare without the audit log.
+        assert _without_audit(snapshot(session)) == _without_audit(expected)
+        for model in (Absence, Notification):
             assert _count(session, model) == 0, model.__tablename__
+        actions = session.scalars(select(AuditEvent.action)).all()
+    assert actions == ["DEMO_RESET"]
+
+
+def _without_audit(rows: dict[str, list[tuple]]) -> dict[str, list[tuple]]:
+    return {table: table_rows for table, table_rows in rows.items() if table != "audit_event"}
 
 
 def test_ac10_reset_documented_in_openapi(client: TestClient) -> None:
@@ -219,4 +226,7 @@ def test_e2_two_resets_give_same_state(client: TestClient) -> None:
     assert first.status_code == second.status_code == 200
     assert first.json() == second.json() == _expected_counts(expected)
     with _session(client) as session:
-        assert snapshot(session) == expected
+        # Only the second reset's event remains (spec 004 AC-22, M-1).
+        assert _without_audit(snapshot(session)) == _without_audit(expected)
+        actions = session.scalars(select(AuditEvent.action)).all()
+    assert actions == ["DEMO_RESET"]

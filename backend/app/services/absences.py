@@ -16,9 +16,11 @@ from app.domain.absences import (
     validate_absence_dates,
 )
 from app.domain.enums import JobStatus
+from app.domain.events import AuditAction
 from app.domain.texts import format_date_fi, format_date_range_fi
 from app.models import Absence, Cleaner, Job
 from app.schemas.absences import AbsenceRequest
+from app.services.audit import add_event
 from app.services.schedule import _job_views
 from app.services.views import AbsenceImpact, RecordedAbsence
 
@@ -114,6 +116,20 @@ def record_absence(
             # Assignee and original cleaner stay as they are (AC-4).
             job.status = JobStatus.NEEDS_ACTION
             job.version += 1
+        # Only dates and counts, never a reason (P-009, spec 004 AC-22).
+        add_event(
+            session,
+            AuditAction.ABSENCE_RECORDED,
+            now=now,
+            details={
+                "cleaner_id": impact.cleaner_id,
+                "cleaner_name": impact.cleaner_name,
+                "start_date": impact.start_date.isoformat(),
+                "end_date": impact.end_date.isoformat(),
+                "affected_count": impact.affected_count,
+                "job_ids": job_ids,
+            },
+        )
         session.commit()
     except Exception:
         session.rollback()

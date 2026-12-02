@@ -2,6 +2,7 @@
 
 import datetime as dt
 from dataclasses import dataclass
+from typing import Any
 
 from app.domain.enums import AccessType, JobStatus
 from app.models import Absence
@@ -63,3 +64,17 @@ class RecordedAbsence(AbsenceImpact):
     """Saved absence and its jobs after the change (status NEEDS_ACTION, version + 1)."""
 
     absence: Absence
+
+
+@dataclass(frozen=True)
+class EventView:
+    """One audit event with its Finnish description, built when the log is read (spec 004)."""
+
+    id: int
+    occurred_at: dt.datetime
+    actor: str
+    action: str
+    description: str
+    job_id: int | None
+    customer_name: str | None
+    details: dict[str, Any]
