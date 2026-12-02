@@ -95,7 +95,7 @@ Huomioita:
     - Käsin (E2): `dev:api` pysäytetään → näkyy "Palvelimeen ei saada yhteyttä." ja painike "Yritä uudelleen".
   - Toteutettu 2026-12-02: kaikki listatut tiedostot. Uusia testejä ei ole, koska spec rajaa frontendin yksikkötestit pois. AC-4:n frontend-osan tarkistaa tsc: `useMeta` käyttää tyyppiä `components["schemas"]["MetaResponse"]`. `formatDemoDate`-funktion `Intl`-muotoilu tarkistettiin Nodella (`"ti 8.12.2026"`). `npm run check` exit 0 (16 passed), ja `npm run build` OK. Käsin: uvicorn ja Vite käynnistettiin, ja proxyn kautta `/api/meta` ja `/api/health` palauttavat 200. Vite tarjoilee uuden `App.tsx`:n, ja backend tarjoilee uuden `dist`-käännöksen. Selaimessa näkyvä banneri ja tila sekä E2 jäivät kehittäjän tarkistettaviksi.
 
-- [ ] **T7 – Docker-image ja compose** · AC: AC-1, AC-2 · Koko: M
+- [x] **T7 – Docker-image ja compose** · AC: AC-1, AC-2 · Koko: M
   - Sisältö:
     - monivaiheinen `Dockerfile` (`node:24-alpine` → `python:3.12-slim`, uv versioon lukittuna, `uv sync --frozen --no-dev`, ei-root-käyttäjä, `PORT`)
     - `.dockerignore`
@@ -108,6 +108,13 @@ Huomioita:
     - `curl localhost:8000/api/olematon` palauttaa JSON-muotoisen 404:n.
     - Käsin: selain `localhost:8000` näyttää bannerin ja tilan.
     - `npm run check` menee edelleen läpi.
+  - Toteutettu 2026-12-02: `Dockerfile`, `.dockerignore` ja `docker-compose.yml`. uv on lukittu versioon 0.13.12 (`ghcr.io/astral-sh/uv:0.13.12`). `.dockerignore`:ssa käytetään `**/`-hakemistoja, jotta myös `frontend/node_modules` ja `backend/.venv` jäävät pois. Docker 27.2 ja image 285 MB. `docker compose up --build -d` OK, ja kontti on healthcheckin mukaan healthy. curl:
+    - `/api/health` palauttaa 200 `{"status":"ok","database":"ok"}`
+    - `/jono` palauttaa HTML:n
+    - `/api/olematon` palauttaa JSON-muotoisen 404:n
+    - `/assets/*.js` palauttaa JS:n, ja `/docs` palauttaa 200.
+
+    Kontti ajetaan käyttäjänä `app` (uid 999), joka omistaa `/app/data`:n. `PORT=9001` toimii. `npm run check` exit 0 (16 passed). Selaintarkistus jäi kehittäjälle.
 
 - [ ] **T8 – GitHub Actions -CI** · AC: AC-9 · Koko: S
   - Sisältö: `ci.yml`.
