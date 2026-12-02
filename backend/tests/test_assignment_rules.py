@@ -205,3 +205,11 @@ def test_job_error_codes() -> None:
 )
 def test_format_time_fi(value: time, expected: str) -> None:
     assert format_time_fi(value) == expected
+
+
+def test_every_error_code_has_http_status() -> None:
+    from app.api.jobs import _STATUS_BY_CODE
+
+    assert set(_STATUS_BY_CODE) == set(JobErrorCode)
+    assert set(_STATUS_BY_CODE.values()) <= {404, 409, 422}
+    assert _STATUS_BY_CODE[JobErrorCode.JOB_NOT_FOUND] == 404

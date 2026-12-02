@@ -87,7 +87,16 @@ Huomioita:
   - Tiedostot: `backend/app/services/audit.py` (uusi), `backend/app/services/views.py`, `backend/app/services/absences.py`, `backend/app/seed/loader.py`, `backend/app/api/demo.py`, `backend/app/schemas/common.py` (uusi), `backend/app/schemas/events.py` (uusi), `backend/app/api/logs.py` (uusi), `backend/app/api/__init__.py`, generoidut tyypit, `backend/tests/helpers.py`, `backend/tests/test_api_logs.py` (uusi), `backend/tests/test_api_demo.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_api_logs.py tests/test_api_demo.py tests/test_api_absences.py` ja `npm run check` menevät läpi.
 
-- [ ] **T5 – Ehdotukset `GET /api/jobs/{id}/candidates`** · AC: AC-1, AC-2, AC-3 · Koko: M
+- [x] **T5 – Ehdotukset `GET /api/jobs/{id}/candidates`** · AC: AC-1, AC-2, AC-3 · Koko: M
+  - *Toteutettu 2026-12-02.* Tiedostot:
+    - uudet: `backend/app/services/errors.py`, `backend/app/services/assignment.py`, `backend/app/schemas/candidates.py`, `backend/app/api/jobs.py` ja `backend/tests/test_api_candidates.py`
+    - muutetut: `backend/app/services/views.py`, `backend/app/schemas/common.py`, `backend/app/api/__init__.py`, `backend/tests/helpers.py` ja `backend/tests/test_assignment_rules.py`
+    - generoidut tyypit.
+  - `_visit_info` asettaa `original_start_time=None` ja `door_confirmed=False`, kunnes T6 lisää kentät keikalle. Kysymysteksti käyttää vain päivää ja alkuaikaa.
+  - Testit:
+    - `test_api_candidates.py`: `test_ac1_candidates_match_service_result` (Leppävaara: ehdokkaat ja karsitut vertailtiin `evaluate_job_candidates`-funktion tulokseen, `job`-kentät, snapshot ennallaan), `test_ac1_door_question_only_when_confirmation_required`, `test_ac2_unknown_job_is_404` (tarkka runko), `test_ac2_candidates_for_job_in_any_status`, `test_ac3_lauttasaari_best_is_sari_via_api` ja lisäksi `test_ac1_key_holder_name` (Kerava "Laura K.", Lauttasaari `None`)
+    - `test_assignment_rules.py`: `test_every_error_code_has_http_status`.
+  - Tulokset: kaksi testitiedostoa 19 passed. `npm run check` exit 0 (338 passed).
   - Sisältö:
     - `services/errors.py` (uusi): `JobError(code, message)`
     - `CandidateView` ja `CandidatesView` (`services/views.py`)

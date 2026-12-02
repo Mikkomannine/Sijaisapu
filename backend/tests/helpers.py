@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Base, Cleaner
+from app.models import Base, Cleaner, Customer, Job
 from app.seed import scenario
 
 # Laura's absence in the main scenario (spec 002 AC-24, spec 004 AC-24).
@@ -39,3 +39,21 @@ def record_laura_absence(client: TestClient) -> dict[str, Any]:
     )
     assert response.status_code == 201, response.text
     return response.json()
+
+
+def app_session(client: TestClient) -> Session:
+    """A new session on the test app's database. Use as a context manager."""
+    return client.app.state.session_factory()
+
+
+def job_by_customer(client: TestClient, customer_name: str, day: date) -> int:
+    """Id of the customer's job on the day. Scenario customers also have past jobs."""
+    with app_session(client) as session:
+        return session.scalars(
+            select(Job.id).join(Customer).where(Customer.name == customer_name, Job.date == day)
+        ).one()
+
+
+def cleaner_by_name(client: TestClient, name: str) -> int:
+    with app_session(client) as session:
+        return session.scalars(select(Cleaner.id).where(Cleaner.name == name)).one()

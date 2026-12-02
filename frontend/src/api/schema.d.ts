@@ -140,6 +140,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Candidates
+         * @description Suitable candidates in order with reasons, and the excluded with their reasons.
+         *
+         *     Works for a job in any status and writes nothing (AC-1, AC-2).
+         */
+        get: operations["read_candidates_api_jobs__job_id__candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -296,6 +318,42 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** CandidateOut */
+        CandidateOut: {
+            /** Cleaner Id */
+            cleaner_id: number;
+            /** Name */
+            name: string;
+            /** Total */
+            total: number;
+            /** Factors */
+            factors: components["schemas"]["ScoreFactorOut"][];
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /** Lateness Min */
+            lateness_min: number;
+            /** Travel Min */
+            travel_min: number;
+            /** Door Confirmation Required */
+            door_confirmation_required: boolean;
+            /** Key Available */
+            key_available: boolean;
+            /** Door Question */
+            door_question: string | null;
+        };
+        /** CandidatesResponse */
+        CandidatesResponse: {
+            job: components["schemas"]["JobSummary"];
+            /** Key Holder Name */
+            key_holder_name: string | null;
+            /** Candidates */
+            candidates: components["schemas"]["CandidateOut"][];
+            /** Excluded */
+            excluded: components["schemas"]["ExclusionOut"][];
+        };
         /** DayCleaner */
         DayCleaner: {
             /** Id */
@@ -348,6 +406,31 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /**
+         * ExclusionCode
+         * @enum {string}
+         */
+        ExclusionCode: "ABSENT" | "NEXT_JOB" | "WORKDAY_END" | "LATENESS" | "WORK_HOURS" | "TRAVEL" | "PETS";
+        /** ExclusionOut */
+        ExclusionOut: {
+            /** Cleaner Id */
+            cleaner_id: number;
+            /** Name */
+            name: string;
+            /** Reasons */
+            reasons: components["schemas"]["ExclusionReasonOut"][];
+        };
+        /** ExclusionReasonOut */
+        ExclusionReasonOut: {
+            code: components["schemas"]["ExclusionCode"];
+            /** Text */
+            text: string;
+        };
+        /**
+         * FactorKey
+         * @enum {string}
+         */
+        FactorKey: "FAMILIARITY" | "TRAVEL" | "PUNCTUALITY" | "KEY" | "WORKLOAD";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -365,6 +448,20 @@ export interface components {
              * @enum {string}
              */
             database: "ok" | "error";
+        };
+        /**
+         * JobErrorCode
+         * @enum {string}
+         */
+        JobErrorCode: "JOB_NOT_FOUND" | "JOB_NOT_ACTIONABLE" | "CLEANER_NOT_FOUND" | "CLEANER_INACTIVE" | "CLEANER_ALREADY_ASSIGNED" | "CANDIDATE_NOT_AVAILABLE" | "KEY_NOT_AVAILABLE" | "DOOR_CONFIRMATION_REQUIRED" | "DOOR_CONFIRMATION_NOT_REQUIRED" | "JOB_NOT_REASSIGNED" | "MESSAGES_ALREADY_SENT";
+        /**
+         * JobErrorResponse
+         * @description Business error of a job action (P-024).
+         */
+        JobErrorResponse: {
+            code: components["schemas"]["JobErrorCode"];
+            /** Detail */
+            detail: string;
         };
         /**
          * JobStatus
@@ -418,6 +515,18 @@ export interface components {
              * Format: date
              */
             demo_date: string;
+        };
+        /** ScoreFactorOut */
+        ScoreFactorOut: {
+            key: components["schemas"]["FactorKey"];
+            /** Label */
+            label: string;
+            /** Points */
+            points: number;
+            /** Max Points */
+            max_points: number;
+            /** Reason */
+            reason: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -651,6 +760,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AbsenceErrorResponse"];
+                };
+            };
+        };
+    };
+    read_candidates_api_jobs__job_id__candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidatesResponse"];
+                };
+            };
+            /** @description JOB_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

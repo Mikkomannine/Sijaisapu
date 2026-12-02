@@ -272,6 +272,59 @@
         }
       }
     },
+    "/api/jobs/{job_id}/candidates": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Read Candidates",
+        "description": "Suitable candidates in order with reasons, and the excluded with their reasons.\n\nWorks for a job in any status and writes nothing (AC-1, AC-2).",
+        "operationId": "read_candidates_api_jobs__job_id__candidates_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatesResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "JOB_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/events": {
       "get": {
         "tags": [
@@ -588,6 +641,115 @@
         ],
         "title": "AuditEventOut"
       },
+      "CandidateOut": {
+        "properties": {
+          "cleaner_id": {
+            "type": "integer",
+            "title": "Cleaner Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreFactorOut"
+            },
+            "type": "array",
+            "title": "Factors"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Start Time"
+          },
+          "lateness_min": {
+            "type": "integer",
+            "title": "Lateness Min"
+          },
+          "travel_min": {
+            "type": "integer",
+            "title": "Travel Min"
+          },
+          "door_confirmation_required": {
+            "type": "boolean",
+            "title": "Door Confirmation Required"
+          },
+          "key_available": {
+            "type": "boolean",
+            "title": "Key Available"
+          },
+          "door_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Door Question"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cleaner_id",
+          "name",
+          "total",
+          "factors",
+          "start_time",
+          "lateness_min",
+          "travel_min",
+          "door_confirmation_required",
+          "key_available",
+          "door_question"
+        ],
+        "title": "CandidateOut"
+      },
+      "CandidatesResponse": {
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/JobSummary"
+          },
+          "key_holder_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Holder Name"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateOut"
+            },
+            "type": "array",
+            "title": "Candidates"
+          },
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/ExclusionOut"
+            },
+            "type": "array",
+            "title": "Excluded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job",
+          "key_holder_name",
+          "candidates",
+          "excluded"
+        ],
+        "title": "CandidatesResponse"
+      },
       "DayCleaner": {
         "properties": {
           "id": {
@@ -716,6 +878,73 @@
         ],
         "title": "ErrorResponse"
       },
+      "ExclusionCode": {
+        "type": "string",
+        "enum": [
+          "ABSENT",
+          "NEXT_JOB",
+          "WORKDAY_END",
+          "LATENESS",
+          "WORK_HOURS",
+          "TRAVEL",
+          "PETS"
+        ],
+        "title": "ExclusionCode"
+      },
+      "ExclusionOut": {
+        "properties": {
+          "cleaner_id": {
+            "type": "integer",
+            "title": "Cleaner Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ExclusionReasonOut"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cleaner_id",
+          "name",
+          "reasons"
+        ],
+        "title": "ExclusionOut"
+      },
+      "ExclusionReasonOut": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ExclusionCode"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "text"
+        ],
+        "title": "ExclusionReasonOut"
+      },
+      "FactorKey": {
+        "type": "string",
+        "enum": [
+          "FAMILIARITY",
+          "TRAVEL",
+          "PUNCTUALITY",
+          "KEY",
+          "WORKLOAD"
+        ],
+        "title": "FactorKey"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -754,6 +983,41 @@
           "database"
         ],
         "title": "HealthResponse"
+      },
+      "JobErrorCode": {
+        "type": "string",
+        "enum": [
+          "JOB_NOT_FOUND",
+          "JOB_NOT_ACTIONABLE",
+          "CLEANER_NOT_FOUND",
+          "CLEANER_INACTIVE",
+          "CLEANER_ALREADY_ASSIGNED",
+          "CANDIDATE_NOT_AVAILABLE",
+          "KEY_NOT_AVAILABLE",
+          "DOOR_CONFIRMATION_REQUIRED",
+          "DOOR_CONFIRMATION_NOT_REQUIRED",
+          "JOB_NOT_REASSIGNED",
+          "MESSAGES_ALREADY_SENT"
+        ],
+        "title": "JobErrorCode"
+      },
+      "JobErrorResponse": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/JobErrorCode"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "detail"
+        ],
+        "title": "JobErrorResponse",
+        "description": "Business error of a job action (P-024)."
       },
       "JobStatus": {
         "type": "string",
@@ -878,6 +1142,38 @@
           "demo_date"
         ],
         "title": "MetaResponse"
+      },
+      "ScoreFactorOut": {
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/FactorKey"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "points": {
+            "type": "number",
+            "title": "Points"
+          },
+          "max_points": {
+            "type": "number",
+            "title": "Max Points"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "points",
+          "max_points",
+          "reason"
+        ],
+        "title": "ScoreFactorOut"
       },
       "ValidationError": {
         "properties": {

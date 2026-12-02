@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.domain.enums import AccessType, JobStatus
+from app.domain.selection_models import Exclusion, ScoreFactor
 from app.models import Absence
 
 
@@ -78,3 +79,27 @@ class EventView:
     job_id: int | None
     customer_name: str | None
     details: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class CandidateView:
+    """A candidate of spec 002 with the door question draft when one is needed (AC-20)."""
+
+    cleaner_id: int
+    name: str
+    total: float
+    factors: tuple[ScoreFactor, ...]
+    start_time: dt.time
+    lateness_min: int
+    travel_min: int
+    door_confirmation_required: bool
+    key_available: bool
+    door_question: str | None
+
+
+@dataclass(frozen=True)
+class CandidatesView:
+    job: JobView
+    key_holder_name: str | None
+    candidates: tuple[CandidateView, ...]
+    excluded: tuple[Exclusion, ...]

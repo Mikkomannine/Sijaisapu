@@ -3,7 +3,9 @@
 import datetime as dt
 from typing import Annotated
 
-from pydantic import AfterValidator
+from pydantic import AfterValidator, BaseModel
+
+from app.domain.assignment import JobErrorCode
 
 
 def _as_utc(value: dt.datetime) -> dt.datetime:
@@ -13,3 +15,10 @@ def _as_utc(value: dt.datetime) -> dt.datetime:
 
 # A point in time in UTC, serialized as "2026-12-02T05:42:10Z".
 UtcDatetime = Annotated[dt.datetime, AfterValidator(_as_utc)]
+
+
+class JobErrorResponse(BaseModel):
+    """Business error of a job action (P-024)."""
+
+    code: JobErrorCode
+    detail: str
