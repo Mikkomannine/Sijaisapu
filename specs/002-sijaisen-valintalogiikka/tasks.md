@@ -38,7 +38,7 @@ Huomioita:
   - Tarkistus: `uv run --directory backend pytest tests/test_travel.py` ja `npm run check` menevät läpi.
   - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/travel.py` (uusi) ja `backend/tests/test_travel.py` (uusi). Testit: `test_ac1_minutes_for_distance` (5 parametria), `test_ac1_haversine_one_degree_latitude`, `test_ac1_demo_estimator_seed_areas` (3 parametria, myös Munkkiniemi → Pitäjänmäki 15) ja `test_ac2_same_point_is_parking_only`, yhteensä 10 passed. `npm run check` exit 0 (79 passed).
 
-- [ ] **T3 – Syöte- ja tulosmallit, konfiguraatio, apusäännöt ja muotoilut** · AC: AC-5 (`is_absent_on`), AC-15 (`count_recent_visits`), AC-22 (`door_confirmation_required`) · Koko: M
+- [x] **T3 – Syöte- ja tulosmallit, konfiguraatio, apusäännöt ja muotoilut** · AC: AC-5 (`is_absent_on`), AC-15 (`count_recent_visits`), AC-22 (`door_confirmation_required`) · Koko: M
   - Sisältö:
     - `selection_models.py`: kaikki designin dataclassit, `ExclusionCode` ja `FactorKey`
     - `rules.py`: `SelectionConfig`, `DEFAULT_CONFIG`, `is_absent_on`, `count_recent_visits`, `KeyAccess`, `key_access` ja `door_confirmation_required`
@@ -47,6 +47,7 @@ Huomioita:
   - Testit ensin: `test_ac5_is_absent_on`, `test_ac15_count_recent_visits_window_and_status` ja `test_ac22_door_confirmation_threshold` (sääntöfunktio: 29, 30 ja 31 min × neljä sisäänpääsytapaa). Muotoilut testataan T5:n ja T6:n tarkoilla tekstitesteillä.
   - Tiedostot: `backend/app/domain/selection_models.py`, `backend/app/domain/rules.py`, `backend/app/domain/texts.py`, `backend/tests/domain_builders.py`, `backend/tests/test_feasibility.py`, `backend/tests/test_scoring.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_feasibility.py tests/test_scoring.py` ja `npm run check` menevät läpi.
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/selection_models.py`, `backend/app/domain/rules.py`, `backend/app/domain/texts.py`, `backend/tests/domain_builders.py`, `backend/tests/test_feasibility.py` ja `backend/tests/test_scoring.py` (kaikki uusia). Testit: `test_ac5_is_absent_on` (6 parametria), `test_ac15_count_recent_visits_window_and_status` ja `test_ac22_door_confirmation_threshold` (12 parametria), yhteensä 19 passed. `npm run check` exit 0 (98 passed).
 
 - [ ] **T4 – Ehdokkaan päivä ja keikan sovitus** · AC: AC-3, AC-6, AC-7 · Koko: M
   - Sisältö: `candidate_day` ja `plan_insertion` sekä tulostyyppi `Insertion` (lähtöpiste, `direct_min`, `travel_min`, alku, myöhästyminen, loppu, `booked_min`, `next` ja `next_travel_min`).
