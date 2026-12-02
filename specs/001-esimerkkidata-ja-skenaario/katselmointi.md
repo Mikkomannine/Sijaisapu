@@ -10,7 +10,8 @@ commitit: d1442fb..efe52bb (T1–T8)
 ## Jälkikirjaus 2026-12-02 (katselmoinnin jälkeen)
 - **AC-11: OK.** Kehittäjä tarkisti designin käsipolun selaimessa: modaali, Peruuta ilman verkkokutsua, Esc, taustan klikkaus, "Nollataan…" ja painike poissa käytöstä, onnistumisviesti, health ja meta haettiin uudelleen ja virheviesti backend pysäytettynä. Samalla tarkistuivat E1:n ja E2:n käyttöliittymäosuudet. Alla olevan raportin tila EPÄSELVÄ on siis ratkaistu. Merkintä on myös T8:n toteutusmerkinnässä (`tasks.md`).
 - **Suositus 3 (fokus):** fokus oli Peruuta-painikkeessa modaalin avautuessa, joten designin vaatimus täyttyy. Fokus asettuu `showModal()`-kutsussa, ei `autoFocus`-propin kautta.
-- Suositusten 1, 2 ja 4 käsittelystä kehittäjä ei ole vielä päättänyt.
+- **Suositukset 1 ja 2** korjattiin pikakorjauksena 2026-12-02. AC-7:n testi tarkistaa tilarajan molemmat puolet ja loppupäivän 18.12. Nollausrajapinta palauttaa dokumentoidun 500:n kaikista virheistä (muutosehdotus M-1, `muutokset.md`).
+- **Suositus 4** (sijaisosuuden marginaali) jää huomioitavaksi specissä 002.
 
 Alla on katselmoijan raportti sellaisenaan.
 

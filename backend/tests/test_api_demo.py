@@ -189,6 +189,27 @@ def test_e1_failed_reset_rolls_back(client: TestClient, monkeypatch: pytest.Monk
         assert snapshot(session) == changed
 
 
+def _raise_unexpected_error() -> list[Cleaner]:
+    raise RuntimeError("unexpected failure while building the seed data")
+
+
+def test_e1_unexpected_error_rolls_back_with_documented_500(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Any failure, not only a database error, gives the documented 500 body (M-1)."""
+    with _session(client) as session:
+        _change_everything(session)
+        changed = snapshot(session)
+    monkeypatch.setattr("app.seed.loader.build_seed_data", _raise_unexpected_error)
+
+    response = client.post("/api/demo/reset")
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Demo reset failed"}
+    with _session(client) as session:
+        assert snapshot(session) == changed
+
+
 def test_e2_two_resets_give_same_state(client: TestClient) -> None:
     expected = _expected_snapshot()
 

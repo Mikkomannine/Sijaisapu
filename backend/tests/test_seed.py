@@ -215,7 +215,10 @@ def test_ac7_status_by_date(seeded_session: Session) -> None:
 
     assert [j.id for j in jobs] == list(range(1, len(jobs) + 1))
     assert min(j.date for j in jobs) == date(2026, 10, 13)
-    assert max(j.date for j in jobs) <= date(2026, 12, 18)
+    assert max(j.date for j in jobs) == date(2026, 12, 18)
+    # Both sides of the demo day boundary: history ends Mon 7.12., the plan starts Tue 8.12.
+    assert max(j.date for j in jobs if j.status == JobStatus.DONE) == date(2026, 12, 7)
+    assert min(j.date for j in jobs if j.status == JobStatus.SCHEDULED) == DEMO_DATE
     for job in jobs:
         expected = JobStatus.DONE if job.date < DEMO_DATE else JobStatus.SCHEDULED
         assert job.status == expected, (job.id, job.date, job.status)

@@ -3,7 +3,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -24,7 +23,8 @@ def reset_demo(db: Annotated[Session, Depends(get_db)]) -> DemoResetResponse | J
     """Restores the seed data. All or nothing: on failure the database is left as it was."""
     try:
         counts = reset_demo_data(db)
-    except SQLAlchemyError:
+    # Any failure, not only a database error: the loader has already rolled back (M-1).
+    except Exception:
         logger.exception("Demo reset failed")
         body = ErrorResponse(detail="Demo reset failed")
         return JSONResponse(status_code=500, content=body.model_dump())
