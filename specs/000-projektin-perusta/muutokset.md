@@ -55,4 +55,4 @@ Hyväksymiskriteereihin ei tule muutoksia.
 
 **Ehdotus:** designin `mount_frontend`-kohdan vaihe 2 päivitetään muotoon "Rekisteröi `GET /{full_path:non_api_path}`, jossa polkumuunnin ei hyväksy polkua `api` eikä `api/`-alkuisia polkuja. Tuntemattomat API-polut saavat reitittimen JSON-404:n kaikilla metodeilla (E3)". Ensimmäinen alakohta (`full_path == "api"` → 404) poistetaan. Hyväksytyn designin muuttaa kehittäjä.
 
-**Päätös:** (kehittäjä)
+**Päätös:** Hyväksytty. Designin `mount_frontend`-kohdan vaihe 2 päivitetään (kehittäjän päätös 2026-12-02, M-4).
