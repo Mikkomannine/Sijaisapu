@@ -70,7 +70,7 @@ Huomioita:
   - Tarkistus: `uv run --directory backend pytest tests/test_scoring.py` ja `npm run check` menevät läpi.
   - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/scoring.py` (uusi), `backend/tests/test_scoring.py` ja `backend/tests/domain_builders.py` (rakentaja `insertion()`). Testit: `test_ac15_familiarity_points`, `test_ac16_travel_points` (myös E5), `test_ac17_punctuality_points_and_reason`, `test_ac18_key_points_by_access_type` ja `test_ac19_workload_points`. Lisäksi erilliset `test_ac15_factors_have_fixed_order_labels_and_maximums` ja `test_ac18_key_office_reason_tells_extra_time` (AC-3:n esimerkki `plan_insertion`-funktion kautta, "+15 min"). `test_scoring.py` 32 passed. `npm run check` exit 0 (143 passed).
 
-- [ ] **T7 – Ehdokkaiden kokoaminen ja järjestys** · AC: AC-4, AC-5, AC-20, AC-21, AC-22, AC-23 · Koko: M
+- [x] **T7 – Ehdokkaiden kokoaminen ja järjestys** · AC: AC-4, AC-5, AC-20, AC-21, AC-22, AC-23 · Koko: M
   - Sisältö: `rank_candidates`:
     - E3 ja E4 ohitetaan
     - poissaolo on ainoa syy
@@ -84,6 +84,7 @@ Huomioita:
     - tiedostossa `test_travel.py`: `test_ac4_fixed_estimator_drives_result`.
   - Tiedostot: `backend/app/domain/candidates.py`, `backend/tests/test_candidates.py`, `backend/tests/test_feasibility.py`, `backend/tests/test_scoring.py`, `backend/tests/test_travel.py`, `backend/tests/domain_builders.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_candidates.py tests/test_feasibility.py tests/test_scoring.py tests/test_travel.py` ja `npm run check` menevät läpi.
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/candidates.py` ja `backend/tests/test_candidates.py` (uusia) sekä `backend/tests/test_feasibility.py`, `backend/tests/test_scoring.py` ja `backend/tests/test_travel.py`. `domain_builders.py` ei muuttunut. Testit: kaikki tehtävälistan testit. `test_ac22_door_confirmation_threshold` tarkistaa merkinnän nyt myös `rank_candidates`-funktion kautta, ja `test_ac23_…` on parametrisoitu kolmella haltijalla. Neljä testitiedostoa 87 passed. `npm run check` exit 0 (156 passed).
 
 - [ ] **T8 – Palvelukerros ja skenaario "Laura K. sairastuu"** · AC: AC-24, AC-25, AC-26, AC-27 · Koko: M
   - Sisältö: `evaluate_job_candidates` (keikka, siivoojat, päivän keikat ja sijainnit yhdellä joinilla, menneet käynnit, päivän poissaolot, toimisto vakioista ja `LookupError`, jos keikkaa ei ole). Kerros vain lukee.

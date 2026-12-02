@@ -1,7 +1,10 @@
 """Spec 002: travel time estimate (AC-1-AC-4)."""
 
+from datetime import time
+
 import pytest
 
+from app.domain.candidates import rank_candidates
 from app.domain.enums import AccessType
 from app.domain.feasibility import plan_insertion
 from app.domain.rules import DEFAULT_CONFIG
@@ -13,6 +16,7 @@ from tests.domain_builders import (
     SITE,
     FixedTravelEstimator,
     cleaner,
+    selection_input,
     site,
     target_job,
 )
@@ -70,3 +74,15 @@ def test_ac3_key_office_route_goes_via_office() -> None:
 
     assert insertion.travel_min == 30
     assert insertion.direct_min == 15
+
+
+def test_ac4_fixed_estimator_drives_result() -> None:
+    selection = selection_input(job=target_job(start_time=time(8, 15)))
+
+    (near,) = rank_candidates(selection, FixedTravelEstimator({(HOME, SITE): 10})).candidates
+    (far,) = rank_candidates(selection, FixedTravelEstimator({(HOME, SITE): 30})).candidates
+
+    assert (near.travel_min, near.start_time, near.lateness_min) == (10, time(8, 15), 0)
+    assert (far.travel_min, far.start_time, far.lateness_min) == (30, time(8, 30), 15)
+    # Travel points 20 -> 10 and punctuality 25 -> 21.25.
+    assert (near.total, far.total) == (65, 51.25)

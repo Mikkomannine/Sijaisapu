@@ -1,9 +1,10 @@
 """Spec 002: scoring and reasons (AC-15-AC-19, AC-22, AC-23, E5)."""
 
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 
 import pytest
 
+from app.domain.candidates import rank_candidates
 from app.domain.enums import AccessType, JobStatus
 from app.domain.feasibility import Insertion, plan_insertion
 from app.domain.rules import (
@@ -27,6 +28,7 @@ from tests.domain_builders import (
     FixedTravelEstimator,
     cleaner,
     insertion,
+    selection_input,
     site,
     target_job,
 )
@@ -184,3 +186,43 @@ def test_ac22_door_confirmation_threshold(access_type: AccessType, lateness_min:
     expected = access_type == AccessType.CUSTOMER_OPENS and lateness_min == 31
 
     assert door_confirmation_required(access_type, lateness_min, DEFAULT_CONFIG) is expected
+
+    # The same flag on the candidate through rank_candidates. Travel is 10 min on every
+    # route (also via the office), so a later workday start gives the lateness.
+    ready = 9 * 60 - 10 + lateness_min
+    selection = selection_input(
+        job=target_job(start_time=time(9, 0), site=site(access_type=access_type, key_holder_id=2)),
+        cleaners=(cleaner(2, workday_start=time(ready // 60, ready % 60)),),
+    )
+    estimator = FixedTravelEstimator({(HOME, SITE): 10, (HOME, OFFICE): 5, (OFFICE, SITE): 5})
+
+    (candidate,) = rank_candidates(selection, estimator).candidates
+
+    assert candidate.lateness_min == lateness_min
+    assert candidate.door_confirmation_required is expected
+
+
+@pytest.mark.parametrize(
+    ("key_holder_id", "available", "expected"),
+    [
+        (1, False, (0, "Avain ei saatavilla")),  # the absent regular cleaner holds the key
+        (3, False, (0, "Avain ei saatavilla")),  # holder is someone else, not absent
+        (2, True, (10, "Avain on ehdokkaalla")),
+    ],
+)
+def test_ac23_key_unavailable_when_holder_is_not_candidate(
+    key_holder_id: int, available: bool, expected: tuple[float, str]
+) -> None:
+    selection = selection_input(
+        job=target_job(
+            site=site(access_type=AccessType.KEY_WITH_CLEANER, key_holder_id=key_holder_id)
+        ),
+    )
+
+    result = rank_candidates(selection, FixedTravelEstimator())
+
+    assert result.excluded == ()
+    (candidate,) = result.candidates
+    assert candidate.key_available is available
+    key = {f.key: f for f in candidate.factors}[FactorKey.KEY]
+    assert _points_and_reason(key) == expected

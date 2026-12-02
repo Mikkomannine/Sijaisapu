@@ -4,6 +4,7 @@ from datetime import date, time
 
 import pytest
 
+from app.domain.candidates import rank_candidates
 from app.domain.enums import AccessType, JobStatus
 from app.domain.feasibility import candidate_day, exclusion_reasons, plan_insertion
 from app.domain.rules import DEFAULT_CONFIG, SelectionConfig, is_absent_on
@@ -25,6 +26,7 @@ from tests.domain_builders import (
     FixedTravelEstimator,
     cleaner,
     day_job,
+    selection_input,
     site,
     target_job,
 )
@@ -315,3 +317,59 @@ def test_e2_job_between_two_jobs_checks_both(
     estimator = FixedTravelEstimator({(OTHER, SITE): 20, (SITE, NEXT_SITE): 20})
 
     assert _codes(_reasons(job, day_jobs=(previous, following), estimator=estimator)) == expected
+
+
+def test_ac5_absent_candidate_has_only_absent_reason() -> None:
+    # Cleaner 2 would also break the travel and pet rules; cleaner 3 is absent another week.
+    selection = selection_input(
+        job=target_job(site=site(has_pets=True)),
+        cleaners=(cleaner(2, no_pets=True), cleaner(3)),
+        absences=(
+            AbsencePeriod(cleaner_id=2, start_date=date(2026, 12, 8), end_date=date(2026, 12, 9)),
+            AbsencePeriod(cleaner_id=3, start_date=date(2026, 12, 1), end_date=date(2026, 12, 4)),
+        ),
+    )
+    estimator = FixedTravelEstimator(default=60)
+
+    result = rank_candidates(selection, estimator)
+
+    assert [(e.cleaner_id, e.reasons) for e in result.excluded] == [
+        (2, (ExclusionReason(ExclusionCode.ABSENT, "Poissa"),)),
+        (3, (ExclusionReason(ExclusionCode.TRAVEL, "Siirtymä 60 min (enintään 45 min)"),)),
+    ]
+    assert result.candidates == ()
+
+
+def test_e1_no_other_jobs_uses_home_and_full_workload() -> None:
+    # The other day job belongs to someone else, so candidate 2 starts from home.
+    selection = selection_input(
+        day_jobs=(day_job(1, assigned_cleaner_id=3, location=OTHER, start_time=time(8, 0)),),
+    )
+    estimator = FixedTravelEstimator({(HOME, SITE): 15, (OTHER, SITE): 40})
+
+    (candidate,) = rank_candidates(selection, estimator).candidates
+
+    assert (candidate.cleaner_id, candidate.travel_min) == (2, 15)
+    assert (candidate.start_time, candidate.lateness_min) == (time(9, 0), 0)
+    workload = candidate.factors[-1]
+    assert (workload.points, workload.reason) == (10, "Ei muita keikkoja päivällä")
+
+
+def test_e3_assigned_cleaner_not_listed() -> None:
+    selection = selection_input(
+        job=target_job(assigned_cleaner_id=1), cleaners=(cleaner(1), cleaner(2))
+    )
+
+    result = rank_candidates(selection, FixedTravelEstimator())
+
+    assert [c.cleaner_id for c in result.candidates] == [2]
+    assert result.excluded == ()
+
+
+def test_e4_inactive_cleaner_not_listed() -> None:
+    selection = selection_input(cleaners=(cleaner(2), cleaner(3, active=False)))
+
+    result = rank_candidates(selection, FixedTravelEstimator())
+
+    assert [c.cleaner_id for c in result.candidates] == [2]
+    assert result.excluded == ()
