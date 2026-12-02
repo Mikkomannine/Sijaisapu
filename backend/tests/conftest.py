@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db.session import make_engine, make_session_factory
 from app.main import create_app
+from app.seed.loader import recreate_schema, reset_demo_data
 
 
 @pytest.fixture
@@ -28,6 +29,20 @@ def db_session() -> Iterator[Session]:
     engine = make_engine("sqlite://")
     session = make_session_factory(engine)()
     try:
+        yield session
+    finally:
+        session.close()
+        engine.dispose()
+
+
+@pytest.fixture(scope="module")
+def seeded_session() -> Iterator[Session]:
+    """A session on an in-memory database with the seed data, shared by a module. Read only."""
+    engine = make_engine("sqlite://")
+    recreate_schema(engine)
+    session = make_session_factory(engine)()
+    try:
+        reset_demo_data(session)
         yield session
     finally:
         session.close()

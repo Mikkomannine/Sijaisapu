@@ -30,7 +30,7 @@ Huomioita:
   - Tarkistus: `uv run --directory backend pytest tests/test_seed.py` menee läpi, ja `npm run test` ja `npm run lint` menevät läpi.
   - Toteutettu 2026-12-02: uudet `backend/app/domain/__init__.py`, `backend/app/domain/enums.py`, `backend/app/models/tables.py` ja `backend/tests/test_seed.py`, muutetut `backend/app/models/__init__.py`, `backend/app/db/session.py` ja `backend/app/config.py`. Testit `test_ac4_absence_table_has_no_reason_field` ja `test_sqlite_foreign_keys_enabled`: 2 passed. `npm run check`: 31 passed.
 
-- [ ] **T2 – Viitedata, siivoojat ja datan lataus** · AC: AC-3, AC-5 (siivoojat) · Koko: M
+- [x] **T2 – Viitedata, siivoojat ja datan lataus** · AC: AC-3, AC-5 (siivoojat) · Koko: M
   - Sisältö:
     - `reference.py`: alueet (kunta, postinumero, koordinaatit), 12 siivoojaa (nimi, koti, palvelualueet, `no_pets`), sukunimet, kadunnimet, lemmikit ja ohjeet
     - `scenario.py`: nimivakiot `LAURA_NAME` ja `SARI_NAME`
@@ -41,6 +41,7 @@ Huomioita:
   - Testit ensin: `test_ac3_seed_is_deterministic`, `test_ac5_cleaners_are_twelve_with_initial_names` ja `test_ac5_cleaner_fields_are_filled`
   - Tiedostot: `backend/app/seed/__init__.py`, `backend/app/seed/reference.py`, `backend/app/seed/scenario.py`, `backend/app/seed/generator.py`, `backend/app/seed/loader.py`, `backend/tests/helpers.py`, `backend/tests/conftest.py`, `backend/tests/test_seed.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_seed.py` menee läpi, ja `npm run test` ja `npm run lint` menevät läpi.
+  - Toteutettu 2026-12-02: uudet `backend/app/seed/__init__.py`, `reference.py`, `scenario.py`, `generator.py` ja `loader.py` sekä `backend/tests/helpers.py`, muutetut `backend/tests/conftest.py` ja `backend/tests/test_seed.py`. Testit `test_ac3_seed_is_deterministic`, `test_ac5_cleaners_are_twelve_with_initial_names` ja `test_ac5_cleaner_fields_are_filled`: `test_seed.py` 5 passed. `npm run check`: 34 passed.
 
 - [ ] **T3 – Paikat, kiertomallit ja asiakkaat** · AC: AC-5 (asiakkaat), AC-6, AC-8 (asiakkaiden tiedot) · Koko: M
   - Sisältö:
