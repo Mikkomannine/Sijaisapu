@@ -1,6 +1,6 @@
 ---
 spec: 001
-tila: LUONNOS  # Kehittäjä vaihtaa itse arvoon HYVÄKSYTTY
+tila: HYVÄKSYTTY  # Kehittäjä vaihtaa itse arvoon HYVÄKSYTTY
 ---
 
 # 001 – Design
