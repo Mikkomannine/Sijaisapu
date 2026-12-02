@@ -49,11 +49,12 @@ Huomioita:
   - Tarkistus: `uv run --directory backend pytest tests/test_feasibility.py tests/test_scoring.py` ja `npm run check` menevät läpi.
   - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/selection_models.py`, `backend/app/domain/rules.py`, `backend/app/domain/texts.py`, `backend/tests/domain_builders.py`, `backend/tests/test_feasibility.py` ja `backend/tests/test_scoring.py` (kaikki uusia). Testit: `test_ac5_is_absent_on` (6 parametria), `test_ac15_count_recent_visits_window_and_status` ja `test_ac22_door_confirmation_threshold` (12 parametria), yhteensä 19 passed. `npm run check` exit 0 (98 passed).
 
-- [ ] **T4 – Ehdokkaan päivä ja keikan sovitus** · AC: AC-3, AC-6, AC-7 · Koko: M
+- [x] **T4 – Ehdokkaan päivä ja keikan sovitus** · AC: AC-3, AC-6, AC-7 · Koko: M
   - Sisältö: `candidate_day` ja `plan_insertion` sekä tulostyyppi `Insertion` (lähtöpiste, `direct_min`, `travel_min`, alku, myöhästyminen, loppu, `booked_min`, `next` ja `next_travel_min`).
   - Testit ensin: `test_candidate_day_filters_status_and_target`, `test_ac6_first_job_starts_from_home_at_workday_start`, `test_ac7_previous_job_end_travel_and_break` ja `test_ac3_key_office_route_goes_via_office` (siirtymä 30 ja suora 15. "+15 min" -perustelu tarkistetaan T6:ssa).
   - Tiedostot: `backend/app/domain/feasibility.py`, `backend/tests/test_feasibility.py`, `backend/tests/test_travel.py`, `backend/tests/domain_builders.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_feasibility.py tests/test_travel.py` ja `npm run check` menevät läpi.
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/feasibility.py` (uusi), `backend/tests/test_feasibility.py` ja `backend/tests/test_travel.py`. `domain_builders.py` ei muuttunut. Testit: `test_candidate_day_filters_status_and_target`, `test_ac6_first_job_starts_from_home_at_workday_start` (2 parametria), `test_ac7_previous_job_end_travel_and_break` (2 parametria) ja `test_ac3_key_office_route_goes_via_office`. `test_feasibility.py` ja `test_travel.py` yhteensä 22 passed. `npm run check` exit 0 (104 passed).
 
 - [ ] **T5 – Karsintaehdot ja -syyt** · AC: AC-8, AC-9, AC-10, AC-11, AC-12, AC-13, AC-14 · Koko: M
   - Sisältö: `exclusion_reasons` designin järjestyksessä ja teksteillä. Rajat ovat tiukkoja (`>`).

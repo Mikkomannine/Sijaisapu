@@ -2,8 +2,20 @@
 
 import pytest
 
+from app.domain.enums import AccessType
+from app.domain.feasibility import plan_insertion
+from app.domain.rules import DEFAULT_CONFIG
 from app.domain.travel import DemoTravelEstimator, Point, haversine_km, minutes_for_distance
 from app.seed.reference import AREAS
+from tests.domain_builders import (
+    HOME,
+    OFFICE,
+    SITE,
+    FixedTravelEstimator,
+    cleaner,
+    site,
+    target_job,
+)
 
 
 def _area_point(name: str) -> Point:
@@ -48,3 +60,13 @@ def test_ac2_same_point_is_parking_only() -> None:
     point = _area_point("Kallio")
 
     assert DemoTravelEstimator().minutes(point, point) == 5
+
+
+def test_ac3_key_office_route_goes_via_office() -> None:
+    job = target_job(site=site(access_type=AccessType.KEY_OFFICE))
+    estimator = FixedTravelEstimator({(HOME, OFFICE): 10, (OFFICE, SITE): 20, (HOME, SITE): 15})
+
+    insertion = plan_insertion(job, cleaner(), (), OFFICE, estimator, DEFAULT_CONFIG)
+
+    assert insertion.travel_min == 30
+    assert insertion.direct_min == 15
