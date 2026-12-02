@@ -103,3 +103,13 @@ Muoto: **P-nnn Otsikko** · Tila · Päivä
 - Päätös: vahvistus- ja lomakemodaalit tehdään HTML:n `<dialog>`-elementillä (`showModal()`) ja Tailwindilla. Ensimmäinen on nollauksen vahvistus (spec 001), ja sama komponentti käy poissaolon kirjaukseen (spec 003).
 - Perustelu: selain hoitaa fokuksen, taustan estämisen ja Esc-näppäimen, eikä uutta riippuvuutta tarvita.
 - Vaihtoehdot: UI-kirjasto (Radix, Headless UI), joka olisi uusi riippuvuus, tai selaimen `confirm()`, jonka kehittäjä hylkäsi specissä 001.
+
+**P-021 Palvelukerros `app/services/` kokoaa domainin syötteet tietokannasta** · EHDOTUS · 2026-12-02
+- Päätös: uusi paketti `backend/app/services/`. Sen funktiot lukevat tietokannasta domain-logiikan tarvitsemat tiedot, muuntavat ne domainin dataclasseiksi ja kutsuvat puhtaita funktioita. Ensimmäinen on `evaluate_job_candidates` (spec 002), ja spec 004:n rajapinta kutsuu sitä. Rajapinnat (`api/`) eivät rakenna domainin syötteitä itse.
+- Perustelu: domain pysyy ilman tietokantaa ja HTTP:tä (CLAUDE.md), ja sama tietokantaluku testataan kerran skenaariotesteillä ja käytetään useasta rajapinnasta.
+- Vaihtoehdot: syötteiden kokoaminen suoraan rajapintafunktiossa (logiikka hajoaisi rajapintoihin, eikä sitä voisi testata ilman HTTP:tä) tai domain, joka lukee kantaa (rikkoo puhtaiden funktioiden säännön).
+
+**P-022 Valintalogiikan konfiguraatio koodissa** · EHDOTUS · 2026-12-02
+- Päätös: rajat ja painot (tauko, myöhästymis- ja siirtymäraja, oven avauksen kynnys ja pisteytyksen painot) ovat jäädytetyssä dataclassissa `SelectionConfig` (`app/domain/rules.py`) oletusarvoineen. Ympäristömuuttujia ei käytetä. Testit ja myöhemmät specit voivat antaa oman konfiguraation. (spec 002)
+- Perustelu: suunnitelma vaatii säädettävät rajat ja painot, mutta demossa niitä säädetään vain koodissa ja testeissä. Yksi paikka ja tyypitetyt oletukset riittävät.
+- Vaihtoehdot: ympäristömuuttujat tai asetustiedosto (validointia ja dokumentointia ilman hyötyä demossa).
