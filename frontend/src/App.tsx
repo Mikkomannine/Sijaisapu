@@ -1,13 +1,15 @@
 import { ApiError } from './api/client'
 import { useHealth, useMeta } from './api/hooks'
+import { ResetDemoButton } from './components/ResetDemoButton'
 import { formatDemoDate } from './format'
 
 function DemoDateBanner() {
   const meta = useMeta()
   const label = meta.data ? formatDemoDate(meta.data.demo_date) : '–'
   return (
-    <div className="rounded-md bg-amber-100 px-4 py-2 text-sm font-medium text-amber-900">
-      Demopäivä: {label}
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-amber-100 px-4 py-2">
+      <span className="text-sm font-medium text-amber-900">Demopäivä: {label}</span>
+      <ResetDemoButton />
     </div>
   )
 }

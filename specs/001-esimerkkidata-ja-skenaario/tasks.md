@@ -96,7 +96,7 @@ Huomioita:
   - Tarkistus: `npm run check` menee läpi (myös `types:check`).
   - Toteutettu 2026-12-02: uudet `backend/app/schemas/demo.py` ja `backend/app/api/demo.py`, muutetut `backend/app/api/__init__.py`, `backend/tests/test_api_demo.py`, `frontend/openapi.json` (generoitu) ja `frontend/src/api/schema.d.ts` (generoitu). Testit `test_ac10_reset_restores_initial_data`, `test_ac10_reset_documented_in_openapi`, `test_e1_failed_reset_rolls_back` ja `test_e2_two_resets_give_same_state`: `test_api_demo.py` 7 passed. `npm run check`: 68 passed, `types:check` exit 0.
 
-- [ ] **T8 – Banneri: "Nollaa demo" ja vahvistusmodaali** · AC: AC-11, E1 (UI), E2 (UI) · Koko: M
+- [x] **T8 – Banneri: "Nollaa demo" ja vahvistusmodaali** · AC: AC-11, E1 (UI), E2 (UI) · Koko: M
   - Sisältö:
     - `postJson<T>(path, body?)`, joka heittää `ApiError`:n, jos vastaus ei ole 2xx
     - `useResetDemo()` (`useMutation`, onnistuessa `queryClient.invalidateQueries()`) ja tyyppi `DemoResetResponse` generoidusta skeemasta
@@ -106,6 +106,7 @@ Huomioita:
   - Testit: frontendille ei ole yksikkötestejä (spec 000). Tarkistus tehdään tsc:llä, ESLintillä ja käsin.
   - Tiedostot: `frontend/src/api/client.ts`, `frontend/src/api/hooks.ts`, `frontend/src/components/ConfirmDialog.tsx`, `frontend/src/components/ResetDemoButton.tsx`, `frontend/src/App.tsx`
   - Tarkistus: `npm run check` ja `npm run build` menevät läpi. Käsin designin AC-11-polku (`npm run dev`): modaali, Peruuta, Esc, nollaus, onnistumisviesti, health ja meta haetaan uudelleen, ja kun backend pysäytetään, näkyy virheviesti.
+  - Toteutettu 2026-12-02: uudet `frontend/src/components/ConfirmDialog.tsx` ja `frontend/src/components/ResetDemoButton.tsx`, muutetut `frontend/src/api/client.ts`, `frontend/src/api/hooks.ts` ja `frontend/src/App.tsx`. Ei yksikkötestejä (spec 000). `npm run check` exit 0 (68 passed, tsc ja ESLint OK), `npm run build` OK. Viten proxyn kautta: `POST /api/demo/reset` kahdesti → 200 ja samat määrät, ja backend pysäytettynä → 502. Selaimessa tehtävä AC-11-polku jäi kehittäjälle, koska selainlaajennus ei ollut yhteydessä.
 
 <!-- Toteutusmerkintä lisätään ruksitun tehtävän alle, esim.:
   - Toteutettu 2026-12-03: muutetut tiedostot …, testit 12 passed
