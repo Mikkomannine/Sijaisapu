@@ -181,6 +181,33 @@ def test_ac3_other_jobs_unchanged(client: TestClient) -> None:
             assert after[table] == before[table], table
 
 
+@pytest.mark.parametrize(
+    "status",
+    [
+        JobStatus.DONE,
+        JobStatus.CANCELLED_COMPANY,
+        JobStatus.RESCHEDULED,
+        JobStatus.NEEDS_ACTION,
+    ],
+)
+def test_ac3_jobs_in_other_statuses_unchanged(client: TestClient, status: JobStatus) -> None:
+    laura_id = _cleaner_id(client, scenario.LAURA_NAME)
+    job_ids = [_job_id(client, name, day) for name, day in LAURA_JOBS]
+    other_id, affected_ids = job_ids[0], job_ids[1:]
+    with _session(client) as session:
+        session.execute(update(Job).where(Job.id == other_id).values(status=status))
+        session.commit()
+        version = session.get(Job, other_id).version
+
+    response = _post(client, laura_id, TUESDAY, WEDNESDAY)
+
+    assert response.status_code == 201
+    assert [j["id"] for j in response.json()["affected_jobs"]] == affected_ids
+    with _session(client) as session:
+        job = session.get(Job, other_id)
+        assert (job.status, job.version) == (status, version)
+
+
 def test_ac4_assignee_kept_and_version_incremented(client: TestClient) -> None:
     laura_id = _cleaner_id(client, scenario.LAURA_NAME)
     job_ids = [_job_id(client, name, day) for name, day in LAURA_JOBS]

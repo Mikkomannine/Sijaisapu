@@ -48,6 +48,11 @@ export function AbsenceDialog({ cleaners, demoDate, onCancel, onRecorded }: Abse
     if (value && endDate && endDate < value) setEndDate(value)
   }
 
+  // Once the request is sent it will be saved, so cancelling is not offered while it runs (AC-21).
+  function cancel() {
+    if (!record.isPending) onCancel()
+  }
+
   function submit() {
     if (!request) return
     record.mutate(request, { onSuccess: onRecorded })
@@ -87,7 +92,7 @@ export function AbsenceDialog({ cleaners, demoDate, onCancel, onRecorded }: Abse
   const canRecord = request !== null && preview.isSuccess && !record.isPending
 
   return (
-    <Modal open labelledBy="absence-dialog-title" onCancel={onCancel} widthClass="max-w-lg">
+    <Modal open labelledBy="absence-dialog-title" onCancel={cancel} widthClass="max-w-lg">
       <form
         className="space-y-4 p-6"
         onSubmit={(event) => {
@@ -149,8 +154,9 @@ export function AbsenceDialog({ cleaners, demoDate, onCancel, onRecorded }: Abse
         <div className="flex justify-end gap-3">
           <button
             type="button"
-            onClick={onCancel}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
+            onClick={cancel}
+            disabled={record.isPending}
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Peruuta
           </button>
