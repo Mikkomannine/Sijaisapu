@@ -116,7 +116,7 @@ Huomioita:
 
     Kontti ajetaan käyttäjänä `app` (uid 999), joka omistaa `/app/data`:n. `PORT=9001` toimii. `npm run check` exit 0 (16 passed). Selaintarkistus jäi kehittäjälle.
 
-- [ ] **T8 – GitHub Actions -CI** · AC: AC-9 · Koko: S
+- [x] **T8 – GitHub Actions -CI** · AC: AC-9 · Koko: S
   - Sisältö: `ci.yml`.
     - Laukaisijat: `push` (kaikki haarat) ja `pull_request`.
     - Job `check`: Node 24, `astral-sh/setup-uv` (versio lukittu), `uv sync --directory backend --locked`, `npm ci` ja `npm run check`.
@@ -125,6 +125,16 @@ Huomioita:
   - Tarkistus: `npm run check` menee paikallisesti läpi.
     - Kehittäjä luo GitHub-repon, lisää remoten ja pushaa → molemmat jobit ovat vihreitä.
     - Käsin: väliaikainen ruff-virhe haarassa → CI punainen.
+  - Toteutettu 2026-12-02: `.github/workflows/ci.yml`. Versiot:
+    - `actions/checkout@v7` ja `actions/setup-node@v7`
+    - `astral-sh/setup-uv@v10.4.1`. Julkaisu on lukittu, koska major-tagia ei ole. uv-versio on 0.13.12, ja välimuistin avaimena on `backend/uv.lock`.
+
+    Oikeutena on `contents: read`. YAML jäsennettiin ja rakenne tarkistettiin. Käsin (Linux-simulaatio):
+    - `node:24`-kontti, jossa uv 0.13.12, ja `git archive HEAD` -checkout: `uv sync --locked`, `npm ci` ja `npm run check` (exit 0, 16 passed)
+    - `docker build` samasta checkoutista OK
+    - paikallisesti `npm run check` exit 0 (16 passed).
+
+    GitHub-repo, push ja CI:n punainen ajo jäivät kehittäjälle.
 
 - [ ] **T9 – Render-julkaisu** · AC: AC-10 · Koko: S
   - Sisältö: `render.yaml` (`type: web`, `runtime: docker`, `plan: free`, `region: frankfurt`, `branch: main`, `autoDeploy: true`, `healthCheckPath: /api/health`, `PORT=8000`).

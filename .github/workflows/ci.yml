@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check (lint, typecheck, types, tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # Same uv version as local development and the Dockerfile.
+      # setup-uv publishes no major-version tags, so the release is pinned.
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          version: "0.13.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      # Fails if uv.lock does not match pyproject.toml. Python 3.12 comes from backend/.python-version.
+      - name: Install backend dependencies
+        run: uv sync --directory backend --locked
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run all checks
+        run: npm run check
+
+  docker:
+    name: docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build .
