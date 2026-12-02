@@ -118,7 +118,8 @@ Huomioita:
 
 ### Frontend
 
-- [ ] **T8 – Frontendin perusosat: virheet, hookit, tekstit ja Modal** · AC: edellytys AC-18–AC-22 · Koko: M
+- [x] **T8 – Frontendin perusosat: virheet, hookit, tekstit ja Modal** · AC: edellytys AC-18–AC-22 · Koko: M
+  - *Toteutettu 2026-12-02.* Tiedostot: `frontend/src/api/client.ts`, `frontend/src/api/hooks.ts`, `frontend/src/labels.ts` (uusi), `frontend/src/format.ts`, `frontend/src/components/Modal.tsx` (uusi) ja `frontend/src/components/ConfirmDialog.tsx`. Testit: ei yksikkötestejä (spec 000). Muotoilufunktiot kokeiltiin kertaluonteisesti Nodella (esim. "4 keikkaa: ti 8.12. ja ke 9.12.", "1 keikka vaatii toimenpiteen", "9.00"). `npm run check` exit 0 (280 passed). Käsin (kehittäjä, `npm run dev`): "Nollaa demo" kysyy vahvistuksen kuten ennen, ja Peruuta, Esc ja taustan klikkaus sulkevat modaalin (spec 001 AC-11).
   - Sisältö:
     - `ApiError` lukee kentät `code` ja `detail` virhevastauksen JSON-rungosta. Listamuotoinen `detail` ohitetaan.
     - Hookit `useDay`, `useQueue`, `useAbsencePreview` (`retry: false`) ja `useRecordAbsence` (`invalidateQueries()`) sekä niiden tyypit generoidusta skeemasta

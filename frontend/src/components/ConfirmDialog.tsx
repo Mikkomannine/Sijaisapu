@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { Modal } from './Modal'
 
 type ConfirmDialogProps = {
   open: boolean
@@ -9,8 +9,7 @@ type ConfirmDialogProps = {
   onCancel: () => void
 }
 
-// Modal confirmation built on the native <dialog> (decision P-020). The browser traps focus
-// and turns Esc into a `cancel` event. Focus starts on "Peruuta" so Enter never confirms by accident.
+// Confirmation in an app modal. Focus starts on "Peruuta" so Enter never confirms by accident.
 export function ConfirmDialog({
   open,
   title,
@@ -19,33 +18,8 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    if (open && !dialog.open) {
-      dialog.showModal()
-    } else if (!open && dialog.open) {
-      dialog.close()
-    }
-  }, [open])
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="confirm-dialog-title"
-      onCancel={(event) => {
-        // Keep the dialog's open state in React's hands.
-        event.preventDefault()
-        onCancel()
-      }}
-      onClick={(event) => {
-        // A click on the backdrop targets the <dialog> itself, not its content.
-        if (event.target === event.currentTarget) onCancel()
-      }}
-      className="m-auto w-full max-w-md rounded-lg p-0 shadow-xl backdrop:bg-slate-900/40"
-    >
+    <Modal open={open} labelledBy="confirm-dialog-title" onCancel={onCancel}>
       <div className="space-y-4 p-6">
         <h2 id="confirm-dialog-title" className="text-lg font-semibold text-slate-900">
           {title}
@@ -69,6 +43,6 @@ export function ConfirmDialog({
           </button>
         </div>
       </div>
-    </dialog>
+    </Modal>
   )
 }
