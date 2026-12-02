@@ -10,6 +10,11 @@ APP_NAME = "Sijaisapu"
 # Fixed demo day keeps scenarios and tests deterministic (decision P-007).
 DEMO_DATE = date(2026, 12, 8)
 
+# Office location (plan chapter 5.3). Postal area centre of 00370 Pitäjänmäki, approximate.
+OFFICE_AREA = "Pitäjänmäki"
+OFFICE_LAT = 60.222
+OFFICE_LON = 24.860
+
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = BACKEND_DIR.parent
 DEFAULT_DATABASE_URL = f"sqlite:///{(BACKEND_DIR / 'data' / 'sijaisapu.db').as_posix()}"

@@ -18,7 +18,7 @@ Huomioita:
 
 ## Tehtävät
 
-- [ ] **T1 – Tietomalli, enumit ja viiteavaimet** · AC: AC-4 · Koko: M
+- [x] **T1 – Tietomalli, enumit ja viiteavaimet** · AC: AC-4 · Koko: M
   - Sisältö:
     - `JobStatus`, `AccessType` ja `RecipientType` (`StrEnum`)
     - taulut `Cleaner`, `Customer`, `Job`, `Absence`, `Notification` ja `AuditEvent` designin kentin, CHECK-ehdoin ja indeksein. Enumit tallennetaan muodossa `Enum(native_enum=False, validate_strings=True)`.
@@ -28,6 +28,7 @@ Huomioita:
   - Testit ensin: `test_ac4_absence_table_has_no_reason_field`. Lisäksi `test_sqlite_foreign_keys_enabled` (viittaus olemattomaan siivoojaan nostaa `IntegrityError`:n), joka varmistaa P-019:n.
   - Tiedostot: `backend/app/domain/__init__.py`, `backend/app/domain/enums.py`, `backend/app/models/__init__.py`, `backend/app/models/tables.py`, `backend/app/db/session.py`, `backend/app/config.py`, `backend/tests/test_seed.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_seed.py` menee läpi, ja `npm run test` ja `npm run lint` menevät läpi.
+  - Toteutettu 2026-12-02: uudet `backend/app/domain/__init__.py`, `backend/app/domain/enums.py`, `backend/app/models/tables.py` ja `backend/tests/test_seed.py`, muutetut `backend/app/models/__init__.py`, `backend/app/db/session.py` ja `backend/app/config.py`. Testit `test_ac4_absence_table_has_no_reason_field` ja `test_sqlite_foreign_keys_enabled`: 2 passed. `npm run check`: 31 passed.
 
 - [ ] **T2 – Viitedata, siivoojat ja datan lataus** · AC: AC-3, AC-5 (siivoojat) · Koko: M
   - Sisältö:
