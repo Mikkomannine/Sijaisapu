@@ -1,0 +1,154 @@
+---
+spec: 000
+tila: HYVÄKSYTTY  # Kehittäjä vaihtaa itse arvoon HYVÄKSYTTY
+---
+
+# 000 – Tehtävät
+
+Säännöt:
+- Yksi tehtävä kerrallaan (`/sdd-impl 000`).
+- Jokaisen tehtävän jälkeen kaikki testit menevät läpi.
+- Hyväksytyssä listassa muuttuvat vain ruksit ja toteutusmerkinnät.
+
+Huomioita:
+- Juuren `package.json`-skriptit kasvavat tehtävä kerrallaan. Jokaisessa tehtävässä on olemassa vain ne skriptit, joiden osat on jo tehty. Täysi `npm run check` on käytössä tehtävästä T5 alkaen.
+- Riippuvuuksien asennus (`uv add`, `uv lock`, `npm install`) ja `docker`-komennot kysyvät aina luvan.
+- T8–T10 edellyttävät kehittäjän toimia: GitHub-repo ja push (T8) sekä Render-palvelu (T9). Claude ei pushaa.
+
+## Tehtävät
+
+- [x] **T1 – Backendin runko ja `/api/meta`** · AC: AC-4 (backend) · Koko: M
+  - Sisältö:
+    - uv-projekti (`package = false`) ja Python 3.12
+    - riippuvuudet fastapi, uvicorn[standard] ja sqlalchemy, dev-ryhmään pytest, httpx ja ruff
+    - `Settings`, `load_settings()`, `APP_NAME` ja `DEMO_DATE`
+    - `create_app(settings)` ja `api_router`, jossa on `GET /api/meta`
+    - `.gitattributes` (LF) ja `.gitignore`-rivi `backend/data/`
+    - juuren `package.json` skripteillä `setup`, `dev:api`, `test` ja `lint` (tässä vaiheessa vain ruff).
+  - Testit ensin: `test_ac4_meta_returns_fixed_demo_date`
+  - Tiedostot: `backend/.python-version`, `backend/pyproject.toml`, `backend/uv.lock`, `backend/app/__init__.py`, `backend/app/config.py`, `backend/app/main.py`, `backend/app/schemas/__init__.py`, `backend/app/schemas/system.py`, `backend/app/api/__init__.py`, `backend/app/api/system.py`, `backend/tests/__init__.py`, `backend/tests/conftest.py`, `backend/tests/test_api_system.py`, `package.json`, `.gitattributes`, `.gitignore`
+  - Tarkistus: `npm run test` ja `npm run lint` menevät läpi.
+  - Toteutettu 2026-12-02: kaikki listatut tiedostot luotu tai muutettu. Testit: 1 passed (1 varoitus: Starlette suosittaa httpx2:ta). ruff check ja ruff format --check OK. Käsin: `uvicorn` → `/api/meta` palauttaa `{"app_name":"Sijaisapu","demo_date":"2026-12-08"}` ja `/docs` palauttaa 200. Python 3.12.16 ja uv 0.13.12.
+
+- [ ] **T2 – Tietokantakerros ja `/api/health`** · AC: AC-1, AC-8, E1 · Koko: M
+  - Sisältö:
+    - `make_engine` (StaticPool muistinvaraiselle kannalle), `make_session_factory` ja `get_db`
+    - `Base` ilman tauluja
+    - lifespan luo SQLite-kansion
+    - `GET /api/health` palauttaa 200 tai 503, ja 503 näkyy OpenAPI:ssa
+    - fixture `db_session`.
+  - Testit ensin: `test_ac1_health_ok_when_database_responds`, `test_e1_health_503_when_database_fails`, `test_ac8_db_isolation_first` ja `test_ac8_db_isolation_second`
+  - Tiedostot: `backend/app/db/__init__.py`, `backend/app/db/session.py`, `backend/app/models/__init__.py`, `backend/app/main.py`, `backend/app/api/system.py`, `backend/app/schemas/system.py`, `backend/tests/conftest.py`, `backend/tests/test_api_system.py`, `backend/tests/test_db.py`
+  - Tarkistus: `npm run test` ja `npm run lint` menevät läpi. `npm run dev:api` → `curl localhost:8000/api/health` palauttaa 200.
+
+- [ ] **T3 – Frontendin tarjoilu ja SPA-fallback** · AC: AC-2 (backend), AC-3, E3, E4 · Koko: M
+  - Sisältö:
+    - `mount_frontend(app, dist_dir)`, jossa on yksi catch-all-reitti
+    - `api/`-polut saavat JSON-muotoisen 404:n
+    - tiedosto palautetaan vain `dist`-hakemiston sisältä, muuten `index.html`
+    - jos `dist` puuttuu, catch-all-reittiä ei rekisteröidä
+    - `FRONTEND_DIST`-asetus ja fixture `spa_client` (tmp `dist`).
+  - Testit ensin: `test_ac2_root_serves_frontend_index`, `test_ac3_unknown_frontend_route_serves_index`, `test_ac3_existing_asset_served_as_file`, `test_ac3_unknown_api_path_returns_json_404`, `test_ac3_path_traversal_does_not_leak_files` ja `test_e4_api_and_docs_work_without_frontend_build`
+  - Tiedostot: `backend/app/spa.py`, `backend/app/main.py`, `backend/app/config.py`, `backend/tests/conftest.py`, `backend/tests/test_api_spa.py`
+  - Tarkistus: `npm run test` ja `npm run lint` menevät läpi.
+
+- [ ] **T4 – Frontendin runko ja `npm run dev`** · AC: AC-7 (osin) · Koko: M
+  - Sisältö:
+    - Vite, React ja TypeScript -pohja, Tailwind (`@tailwindcss/vite`), TanStack Query -provider ja ESLint
+    - proxy `/api` → `localhost:8000`
+    - väliaikainen `App.tsx`, joka näyttää otsikon "Sijaisapu"
+    - juuren `package.json`: `workspaces`, `dev` (`concurrently`), `dev:web`, `typecheck` ja `build`, ja `lint` laajennetaan ESLintiin.
+  - Tiedostot: `frontend/package.json`, `frontend/index.html`, `frontend/vite.config.ts`, `frontend/tsconfig*.json`, `frontend/eslint.config.js`, `frontend/src/main.tsx`, `frontend/src/App.tsx`, `frontend/src/index.css`, `package.json`, `package-lock.json`
+  - Tarkistus: `npm run lint`, `npm run typecheck`, `npm run build` ja `npm run test` menevät läpi.
+    - Käsin: `npm run dev` → `localhost:5173` näyttää otsikon, ja `localhost:5173/api/meta` palauttaa JSONin proxyn kautta.
+    - Käsin: kun `App.tsx` muuttuu, sivu päivittyy.
+
+- [ ] **T5 – API-tyyppiputki ja `npm run check`** · AC: AC-5, AC-6 · Koko: M
+  - Sisältö:
+    - `export_openapi.py` (deterministinen, LF, loppurivinvaihto)
+    - `scripts/types.mjs` (`types` ja `--check`, CRLF-normalisointi, suomenkieliset viestit)
+    - generoidut `frontend/openapi.json` ja `frontend/src/api/schema.d.ts`
+    - juuren skriptit `types`, `types:check` ja `check`
+    - openapi-typescript frontendin dev-riippuvuudeksi.
+  - Testit ensin: `test_ac5_openapi_export_is_deterministic`
+  - Tiedostot: `backend/scripts/export_openapi.py`, `backend/tests/test_openapi_export.py`, `scripts/types.mjs`, `frontend/openapi.json`, `frontend/src/api/schema.d.ts`, `frontend/package.json`, `frontend/eslint.config.js` (generoitu tiedosto ohitetaan), `package.json`, `package-lock.json`
+  - Tarkistus: `npm run check` menee läpi.
+    - Käsin (AC-5): lisätään väliaikaisesti kenttä `MetaResponse`:een → `npm run check` epäonnistuu viestillä "API-tyypit ovat vanhentuneet" → `npm run types` → `npm run check` menee läpi → kenttä poistetaan ja tyypit generoidaan uudelleen.
+    - Käsin (AC-6): rikotaan väliaikaisesti ruff-sääntö → `npm run check` palauttaa exit-koodin ≠ 0.
+
+- [ ] **T6 – Etusivu: banneri ja palvelimen tila** · AC: AC-2 (UI), AC-4 (frontend), AC-7, E2 · Koko: M
+  - Sisältö:
+    - `getJson` ja `ApiError`
+    - `useHealth` ja `useMeta` generoiduilla tyypeillä
+    - `formatDemoDate`
+    - `App.tsx`: otsikko, banneri "Demopäivä: ti 8.12.2026" ja tila-kortti designin tiloineen ja teksteineen (lataus, OK, 503, ei yhteyttä ja "Yritä uudelleen").
+  - Tiedostot: `frontend/src/api/client.ts`, `frontend/src/api/hooks.ts`, `frontend/src/format.ts`, `frontend/src/App.tsx`
+  - Tarkistus: `npm run check` menee läpi.
+    - Käsin: `npm run dev` → etusivulla näkyvät banneri "Demopäivä: ti 8.12.2026" ja teksti "Palvelin toimii · Tietokanta OK".
+    - Käsin (E2): `dev:api` pysäytetään → näkyy "Palvelimeen ei saada yhteyttä." ja painike "Yritä uudelleen".
+
+- [ ] **T7 – Docker-image ja compose** · AC: AC-1, AC-2 · Koko: M
+  - Sisältö:
+    - monivaiheinen `Dockerfile` (`node:24-alpine` → `python:3.12-slim`, uv versioon lukittuna, `uv sync --frozen --no-dev`, ei-root-käyttäjä, `PORT`)
+    - `.dockerignore`
+    - `docker-compose.yml` healthcheckillä.
+  - Tiedostot: `Dockerfile`, `.dockerignore`, `docker-compose.yml`
+  - Tarkistus:
+    - `docker compose up --build` käynnistyy.
+    - `curl localhost:8000/api/health` palauttaa 200 ja `{"status":"ok","database":"ok"}`.
+    - `curl localhost:8000/jono` palauttaa HTML:n.
+    - `curl localhost:8000/api/olematon` palauttaa JSON-muotoisen 404:n.
+    - Käsin: selain `localhost:8000` näyttää bannerin ja tilan.
+    - `npm run check` menee edelleen läpi.
+
+- [ ] **T8 – GitHub Actions -CI** · AC: AC-9 · Koko: S
+  - Sisältö: `ci.yml`.
+    - Laukaisijat: `push` (kaikki haarat) ja `pull_request`.
+    - Job `check`: Node 24, `astral-sh/setup-uv` (versio lukittu), `uv sync --directory backend --locked`, `npm ci` ja `npm run check`.
+    - Job `docker`: `docker build .`.
+  - Tiedostot: `.github/workflows/ci.yml`
+  - Tarkistus: `npm run check` menee paikallisesti läpi.
+    - Kehittäjä luo GitHub-repon, lisää remoten ja pushaa → molemmat jobit ovat vihreitä.
+    - Käsin: väliaikainen ruff-virhe haarassa → CI punainen.
+
+- [ ] **T9 – Render-julkaisu** · AC: AC-10 · Koko: S
+  - Sisältö: `render.yaml` (`type: web`, `runtime: docker`, `plan: free`, `region: frankfurt`, `branch: main`, `autoDeploy: true`, `healthCheckPath: /api/health`, `PORT=8000`).
+  - Tiedostot: `render.yaml`
+  - Tarkistus: kehittäjä luo palvelun Renderissä (New → Blueprint) ja pushaa main-haaraan.
+    - Julkaistun osoitteen `/api/health` palauttaa 200.
+    - Etusivu näyttää bannerin ja tilan.
+
+- [ ] **T10 – README ja CLAUDE.md:n komennot** · AC: AC-11 · Koko: S
+  - Sisältö:
+    - README:
+      - käynnistys Dockerilla (`docker compose up --build` → `http://localhost:8000`)
+      - varaohje ilman Dockeria: uv:n asennus, `npm run setup` ja `npm run dev` → `http://localhost:5173`
+      - demolinkki (T9:n osoite)
+      - Renderin ilmaisversio: noin minuutin herääminen ja datan nollautuminen tauon jälkeen.
+    - CLAUDE.md: komentotaulukko (`npm run test`, `npm run lint`, `npm run typecheck`, `npm run types`, `npm run check`, `npm run dev`, `npm run setup`, `docker compose up --build`).
+  - Tiedostot: `README.md`, `CLAUDE.md`
+  - Tarkistus: `npm run check` menee läpi. Käsin: README:n ohjeet kokeillaan sellaisinaan, ja demolinkki aukeaa.
+
+<!-- Toteutusmerkintä lisätään ruksitun tehtävän alle, esim.:
+  - Toteutettu 2026-12-03: muutetut tiedostot …, testit 12 passed
+-->
+
+## Kattavuus
+
+| AC | Tehtävät |
+|---|---|
+| AC-1 | T2 (API-testi), T7 (Docker) |
+| AC-2 | T3 (tarjoilu), T6 (sisältö), T7 (Docker) |
+| AC-3 | T3 |
+| AC-4 | T1 (backend), T6 (frontend) |
+| AC-5 | T5 |
+| AC-6 | T5 |
+| AC-7 | T4, T6 |
+| AC-8 | T2 |
+| AC-9 | T8 |
+| AC-10 | T9 |
+| AC-11 | T10 |
+| E1 | T2 |
+| E2 | T6 |
+| E3 | T3 |
+| E4 | T3 |

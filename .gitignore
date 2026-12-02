@@ -18,6 +18,7 @@ playwright-report/
 test-results/
 
 # Tietokanta ja ympäristö
+backend/data/
 *.db
 *.sqlite3
 .env
