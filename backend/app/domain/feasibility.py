@@ -9,7 +9,14 @@ from datetime import time
 
 from app.domain.enums import JobStatus
 from app.domain.rules import SelectionConfig, key_access
-from app.domain.selection_models import CleanerInfo, DayJob, TargetJob
+from app.domain.selection_models import (
+    CleanerInfo,
+    DayJob,
+    ExclusionCode,
+    ExclusionReason,
+    TargetJob,
+)
+from app.domain.texts import format_clock, format_duration
 from app.domain.travel import Point, TravelEstimator
 
 # Statuses that keep the cleaner busy on the day.
@@ -97,3 +104,71 @@ def plan_insertion(
             estimator.minutes(site, next_job.location) if next_job is not None else None
         ),
     )
+
+
+def exclusion_reasons(
+    job: TargetJob,
+    cleaner: CleanerInfo,
+    insertion: Insertion,
+    next: DayJob | None,
+    config: SelectionConfig,
+) -> tuple[ExclusionReason, ...]:
+    """Every broken rule in the order of plan chapter 5.1 (AC-8-AC-14).
+
+    All limits are strict: a value exactly at the limit is accepted. Absence is checked
+    before the insertion, by the caller (AC-5).
+    """
+    reasons: list[ExclusionReason] = []
+
+    if next is not None:
+        next_start = to_minutes(next.start_time)
+        ready_for_next = insertion.end_min + (insertion.next_travel_min or 0) + config.break_min
+        if ready_for_next > next_start:
+            reasons.append(
+                ExclusionReason(
+                    ExclusionCode.NEXT_JOB,
+                    f"Ei ehdi seuraavalle keikalle klo {format_clock(next_start)}",
+                )
+            )
+
+    workday_end = to_minutes(cleaner.workday_end)
+    if insertion.end_min > workday_end:
+        reasons.append(
+            ExclusionReason(
+                ExclusionCode.WORKDAY_END,
+                f"Keikka päättyisi klo {format_clock(insertion.end_min)}, "
+                f"työpäivä päättyy klo {format_clock(workday_end)}",
+            )
+        )
+
+    if insertion.lateness_min > config.max_lateness_min:
+        reasons.append(
+            ExclusionReason(
+                ExclusionCode.LATENESS,
+                f"Myöhästyisi {insertion.lateness_min} min "
+                f"(enintään {config.max_lateness_min} min)",
+            )
+        )
+
+    work_min = insertion.booked_min + job.duration_min
+    if work_min > cleaner.max_work_minutes:
+        reasons.append(
+            ExclusionReason(
+                ExclusionCode.WORK_HOURS,
+                f"Työaika olisi {format_duration(work_min)} "
+                f"(enintään {format_duration(cleaner.max_work_minutes)})",
+            )
+        )
+
+    if insertion.travel_min > config.max_travel_min:
+        reasons.append(
+            ExclusionReason(
+                ExclusionCode.TRAVEL,
+                f"Siirtymä {insertion.travel_min} min (enintään {config.max_travel_min} min)",
+            )
+        )
+
+    if job.site.has_pets and cleaner.no_pets:
+        reasons.append(ExclusionReason(ExclusionCode.PETS, "Ei lemmikkikohteisiin"))
+
+    return tuple(reasons)

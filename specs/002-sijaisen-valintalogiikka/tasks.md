@@ -56,11 +56,12 @@ Huomioita:
   - Tarkistus: `uv run --directory backend pytest tests/test_feasibility.py tests/test_travel.py` ja `npm run check` menevät läpi.
   - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/feasibility.py` (uusi), `backend/tests/test_feasibility.py` ja `backend/tests/test_travel.py`. `domain_builders.py` ei muuttunut. Testit: `test_candidate_day_filters_status_and_target`, `test_ac6_first_job_starts_from_home_at_workday_start` (2 parametria), `test_ac7_previous_job_end_travel_and_break` (2 parametria) ja `test_ac3_key_office_route_goes_via_office`. `test_feasibility.py` ja `test_travel.py` yhteensä 22 passed. `npm run check` exit 0 (104 passed).
 
-- [ ] **T5 – Karsintaehdot ja -syyt** · AC: AC-8, AC-9, AC-10, AC-11, AC-12, AC-13, AC-14 · Koko: M
+- [x] **T5 – Karsintaehdot ja -syyt** · AC: AC-8, AC-9, AC-10, AC-11, AC-12, AC-13, AC-14 · Koko: M
   - Sisältö: `exclusion_reasons` designin järjestyksessä ja teksteillä. Rajat ovat tiukkoja (`>`).
   - Testit ensin: `test_ac8_next_job_boundary`, `test_ac9_workday_end_boundary`, `test_ac10_lateness_limit_boundary`, `test_ac10_limit_is_configurable`, `test_ac11_work_hours_limit_boundary`, `test_ac12_travel_limit_boundary`, `test_ac12_limit_applies_to_route_via_office`, `test_ac12_limit_is_configurable`, `test_ac13_no_pets_cleaner_and_pet_home`, `test_ac14_all_broken_rules_listed_in_order`, `test_ac14_reason_texts` ja `test_e2_job_between_two_jobs_checks_both`.
   - Tiedostot: `backend/app/domain/feasibility.py`, `backend/tests/test_feasibility.py`, `backend/tests/domain_builders.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_feasibility.py` ja `npm run check` menevät läpi.
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/feasibility.py` ja `backend/tests/test_feasibility.py`. `domain_builders.py` ei muuttunut. Testit: kaikki 12 tehtävälistan testiä, ja rajatapaukset on parametrisoitu. `test_feasibility.py` 31 passed. `npm run check` exit 0 (124 passed).
 
 - [ ] **T6 – Pisteytys ja perustelut** · AC: AC-15, AC-16, AC-17, AC-18, AC-19 · Koko: M
   - Sisältö: `score_factors` (viisi tekijää kiinteässä järjestyksessä, `round(x, 2)` ja negatiivinen arvo nostetaan nollaan) ja perustelutekstit designin mukaan, myös "Avain: nouto toimistolta +N min".

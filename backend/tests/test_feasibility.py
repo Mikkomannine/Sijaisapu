@@ -4,10 +4,17 @@ from datetime import date, time
 
 import pytest
 
-from app.domain.enums import JobStatus
-from app.domain.feasibility import candidate_day, plan_insertion
-from app.domain.rules import DEFAULT_CONFIG, is_absent_on
-from app.domain.selection_models import AbsencePeriod
+from app.domain.enums import AccessType, JobStatus
+from app.domain.feasibility import candidate_day, exclusion_reasons, plan_insertion
+from app.domain.rules import DEFAULT_CONFIG, SelectionConfig, is_absent_on
+from app.domain.selection_models import (
+    AbsencePeriod,
+    CleanerInfo,
+    DayJob,
+    ExclusionCode,
+    ExclusionReason,
+    TargetJob,
+)
 from app.domain.travel import Point
 from tests.domain_builders import (
     HOME,
@@ -18,6 +25,7 @@ from tests.domain_builders import (
     FixedTravelEstimator,
     cleaner,
     day_job,
+    site,
     target_job,
 )
 
@@ -111,3 +119,199 @@ def test_ac7_previous_job_end_travel_and_break(
     assert insertion.booked_min == previous_duration + 60
     assert insertion.next == following
     assert insertion.next_travel_min == 15
+
+
+def _reasons(
+    job: TargetJob,
+    *,
+    candidate: CleanerInfo | None = None,
+    day_jobs: tuple[DayJob, ...] = (),
+    estimator: FixedTravelEstimator | None = None,
+    config: SelectionConfig = DEFAULT_CONFIG,
+) -> tuple[ExclusionReason, ...]:
+    """Day, insertion and exclusion rules chained as rank_candidates will chain them."""
+    candidate = candidate if candidate is not None else cleaner()
+    day = candidate_day(day_jobs, candidate.id, job.id)
+    estimator = estimator if estimator is not None else FixedTravelEstimator()
+    insertion = plan_insertion(job, candidate, day, OFFICE, estimator, config)
+    return exclusion_reasons(job, candidate, insertion, insertion.next, config)
+
+
+def _codes(reasons: tuple[ExclusionReason, ...]) -> list[ExclusionCode]:
+    return [reason.code for reason in reasons]
+
+
+@pytest.mark.parametrize(
+    ("next_start", "expected"),
+    [
+        (time(12, 20), []),  # ends 11.30 + 20 travel + 30 break = exactly 12.20
+        (time(12, 19), [ExclusionCode.NEXT_JOB]),
+    ],
+)
+def test_ac8_next_job_boundary(next_start: time, expected: list[ExclusionCode]) -> None:
+    job = target_job(start_time=time(9, 0), duration_min=150)
+    following = day_job(1, location=NEXT_SITE, start_time=next_start, duration_min=60)
+    estimator = FixedTravelEstimator({(SITE, NEXT_SITE): 20})
+
+    assert _codes(_reasons(job, day_jobs=(following,), estimator=estimator)) == expected
+
+
+@pytest.mark.parametrize(
+    ("duration", "expected"),
+    [
+        (150, []),  # 14.30 + 150 min = 17.00
+        (151, [ExclusionCode.WORKDAY_END]),
+    ],
+)
+def test_ac9_workday_end_boundary(duration: int, expected: list[ExclusionCode]) -> None:
+    job = target_job(start_time=time(14, 30), duration_min=duration)
+
+    assert _codes(_reasons(job)) == expected
+
+
+@pytest.mark.parametrize(
+    ("workday_start", "expected"),
+    [
+        (time(10, 50), []),  # 10.50 + 10 travel = 11.00, 120 min after 9.00
+        (time(10, 51), [ExclusionCode.LATENESS]),
+    ],
+)
+def test_ac10_lateness_limit_boundary(workday_start: time, expected: list[ExclusionCode]) -> None:
+    job = target_job(start_time=time(9, 0), duration_min=60)
+
+    assert _codes(_reasons(job, candidate=cleaner(workday_start=workday_start))) == expected
+
+
+def test_ac10_limit_is_configurable() -> None:
+    job = target_job(start_time=time(9, 0), duration_min=60)
+    candidate = cleaner(workday_start=time(9, 50))  # 60 min late
+
+    assert _codes(_reasons(job, candidate=candidate)) == []
+    assert _codes(
+        _reasons(job, candidate=candidate, config=SelectionConfig(max_lateness_min=59))
+    ) == [ExclusionCode.LATENESS]
+
+
+@pytest.mark.parametrize(
+    ("other_duration", "expected"),
+    [
+        (240, []),  # 240 + 240 = 480; travel and breaks are not work time
+        (241, [ExclusionCode.WORK_HOURS]),
+    ],
+)
+def test_ac11_work_hours_limit_boundary(other_duration: int, expected: list[ExclusionCode]) -> None:
+    # 8.10-12.10, then 10 min travel and 30 min break before the other job at 12.50.
+    job = target_job(start_time=time(8, 10), duration_min=240)
+    other = day_job(1, start_time=time(12, 50), duration_min=other_duration)
+
+    assert _codes(_reasons(job, day_jobs=(other,))) == expected
+
+
+@pytest.mark.parametrize(
+    ("travel", "expected"),
+    [
+        (45, []),
+        (46, [ExclusionCode.TRAVEL]),
+    ],
+)
+def test_ac12_travel_limit_boundary(travel: int, expected: list[ExclusionCode]) -> None:
+    estimator = FixedTravelEstimator({(HOME, SITE): travel})
+
+    assert _codes(_reasons(target_job(), estimator=estimator)) == expected
+
+
+def test_ac12_limit_applies_to_route_via_office() -> None:
+    estimator = FixedTravelEstimator({(HOME, SITE): 20, (HOME, OFFICE): 25, (OFFICE, SITE): 25})
+    via_office = target_job(site=site(access_type=AccessType.KEY_OFFICE))
+    direct = target_job(site=site(access_type=AccessType.KEYBOX))
+
+    assert _reasons(via_office, estimator=estimator) == (
+        ExclusionReason(ExclusionCode.TRAVEL, "Siirtymä 50 min (enintään 45 min)"),
+    )
+    assert _reasons(direct, estimator=estimator) == ()
+
+
+def test_ac12_limit_is_configurable() -> None:
+    estimator = FixedTravelEstimator({(HOME, SITE): 40})
+
+    assert _codes(_reasons(target_job(), estimator=estimator)) == []
+    assert _codes(
+        _reasons(target_job(), estimator=estimator, config=SelectionConfig(max_travel_min=30))
+    ) == [ExclusionCode.TRAVEL]
+
+
+@pytest.mark.parametrize(
+    ("has_pets", "no_pets", "expected"),
+    [
+        (True, True, (ExclusionReason(ExclusionCode.PETS, "Ei lemmikkikohteisiin"),)),
+        (False, True, ()),
+        (True, False, ()),
+    ],
+)
+def test_ac13_no_pets_cleaner_and_pet_home(
+    has_pets: bool, no_pets: bool, expected: tuple[ExclusionReason, ...]
+) -> None:
+    job = target_job(site=site(has_pets=has_pets))
+
+    assert _reasons(job, candidate=cleaner(no_pets=no_pets)) == expected
+
+
+def _all_rules_broken() -> tuple[ExclusionReason, ...]:
+    """A day that breaks every rule, with the numbers of the design's example texts.
+
+    The previous job ends 13.35, + 30 min break + 55 min travel: starts 15.00 (+150 min) and
+    ends 17.30. Work time 335 + 25 + 150 = 510 min. The jobs overlap; only the rules matter.
+    """
+    job = target_job(start_time=time(12, 30), duration_min=150, site=site(has_pets=True))
+    previous = day_job(1, location=OTHER, start_time=time(8, 0), duration_min=335)
+    following = day_job(2, location=NEXT_SITE, start_time=time(12, 30), duration_min=25)
+    estimator = FixedTravelEstimator({(OTHER, SITE): 55})
+    return _reasons(
+        job,
+        candidate=cleaner(no_pets=True),
+        day_jobs=(previous, following),
+        estimator=estimator,
+    )
+
+
+def test_ac14_all_broken_rules_listed_in_order() -> None:
+    assert _codes(_all_rules_broken()) == [
+        ExclusionCode.NEXT_JOB,
+        ExclusionCode.WORKDAY_END,
+        ExclusionCode.LATENESS,
+        ExclusionCode.WORK_HOURS,
+        ExclusionCode.TRAVEL,
+        ExclusionCode.PETS,
+    ]
+
+
+def test_ac14_reason_texts() -> None:
+    assert [reason.text for reason in _all_rules_broken()] == [
+        "Ei ehdi seuraavalle keikalle klo 12.30",
+        "Keikka päättyisi klo 17.30, työpäivä päättyy klo 17.00",
+        "Myöhästyisi 150 min (enintään 120 min)",
+        "Työaika olisi 8 h 30 min (enintään 8 h)",
+        "Siirtymä 55 min (enintään 45 min)",
+        "Ei lemmikkikohteisiin",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("previous_duration", "expected"),
+    [
+        # 8.00 + 190 = 11.10, + 30 break + 20 travel = 12.00: on time, and 14.00 + 20 travel
+        # + 30 break reaches the next job at exactly 14.50.
+        (190, []),
+        # One minute later from the previous job makes the next job one minute too tight.
+        (191, [ExclusionCode.NEXT_JOB]),
+    ],
+)
+def test_e2_job_between_two_jobs_checks_both(
+    previous_duration: int, expected: list[ExclusionCode]
+) -> None:
+    job = target_job(start_time=time(12, 0), duration_min=120)
+    previous = day_job(1, location=OTHER, start_time=time(8, 0), duration_min=previous_duration)
+    following = day_job(2, location=NEXT_SITE, start_time=time(14, 50), duration_min=60)
+    estimator = FixedTravelEstimator({(OTHER, SITE): 20, (SITE, NEXT_SITE): 20})
+
+    assert _codes(_reasons(job, day_jobs=(previous, following), estimator=estimator)) == expected
