@@ -13,7 +13,7 @@ Ominaisuudet toteutetaan tässä järjestyksessä. Jokainen ominaisuus kulkee SD
 
 | ID | Ominaisuus | Prioriteetti | Suunnitelman luvut | Tila |
 |---|---|---|---|---|
-| 000 | Projektin perusta: rungot, Docker, CI, API-tyyppiputki, komennot ja ensimmäinen julkaisu Renderiin | Must | 10, 11 | Toteutuksessa (10/10) |
+| 000 | Projektin perusta: rungot, Docker, CI, API-tyyppiputki, komennot ja ensimmäinen julkaisu Renderiin | Must | 10, 11 | Valmis |
 | 001 | Esimerkkidata ja skenaario "Laura K. sairastuu", demon nollaus | Must | 6, 9 | Ei aloitettu |
 | 002 | Sijaisen valintalogiikka: karsinta, pisteytys, matka-aika | Must | 5 | Ei aloitettu |
 | 003 | Poissaolon kirjaus, päivänäkymä ja työjono | Must | 3 (1–3), 7, 8 | Ei aloitettu |
