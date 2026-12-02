@@ -107,6 +107,7 @@ Huomioita:
   - Tiedostot: `frontend/src/api/client.ts`, `frontend/src/api/hooks.ts`, `frontend/src/components/ConfirmDialog.tsx`, `frontend/src/components/ResetDemoButton.tsx`, `frontend/src/App.tsx`
   - Tarkistus: `npm run check` ja `npm run build` menevät läpi. Käsin designin AC-11-polku (`npm run dev`): modaali, Peruuta, Esc, nollaus, onnistumisviesti, health ja meta haetaan uudelleen, ja kun backend pysäytetään, näkyy virheviesti.
   - Toteutettu 2026-12-02: uudet `frontend/src/components/ConfirmDialog.tsx` ja `frontend/src/components/ResetDemoButton.tsx`, muutetut `frontend/src/api/client.ts`, `frontend/src/api/hooks.ts` ja `frontend/src/App.tsx`. Ei yksikkötestejä (spec 000). `npm run check` exit 0 (68 passed, tsc ja ESLint OK), `npm run build` OK. Viten proxyn kautta: `POST /api/demo/reset` kahdesti → 200 ja samat määrät, ja backend pysäytettynä → 502. Selaimessa tehtävä AC-11-polku jäi kehittäjälle, koska selainlaajennus ei ollut yhteydessä.
+  - Kehittäjä tarkisti käsin 2026-12-02: AC-11-polku selaimessa OK (modaali, Peruuta ilman verkkokutsua, Esc, taustan klikkaus, "Nollataan…" ja painike poissa käytöstä, onnistumisviesti, health ja meta haettiin uudelleen, virheviesti backend pysäytettynä). Fokus oli Peruuta-painikkeessa modaalin avautuessa.
 
 <!-- Toteutusmerkintä lisätään ruksitun tehtävän alle, esim.:
   - Toteutettu 2026-12-03: muutetut tiedostot …, testit 12 passed
