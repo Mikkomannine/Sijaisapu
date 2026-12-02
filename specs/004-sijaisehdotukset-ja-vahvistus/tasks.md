@@ -137,7 +137,20 @@ Huomioita:
   - Tiedostot: `backend/app/models/tables.py`, `backend/app/services/views.py`, `backend/app/services/schedule.py`, `backend/app/services/assignment.py`, `backend/app/schemas/jobs.py`, `backend/app/schemas/assignment.py` (uusi), `backend/app/api/jobs.py`, generoidut tyypit, `backend/tests/test_api_assign.py` (uusi), `backend/tests/test_api_logs.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_api_assign.py tests/test_api_logs.py tests/test_api_day.py tests/test_api_queue.py` ja `npm run check` menevät läpi.
 
-- [ ] **T7 – Uudelleentarkistus, muuttumattomuus ja skenaariot (vahvistus)** · AC: AC-6, AC-12, AC-13, AC-14, AC-15 · Koko: S
+- [x] **T7 – Uudelleentarkistus, muuttumattomuus ja skenaariot (vahvistus)** · AC: AC-6, AC-12, AC-13, AC-14, AC-15 · Koko: S
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/tests/test_api_assign.py`. Tuotantokoodi ei muuttunut.
+  - Testit:
+    - `test_ac6_excluded_cleaner_rejected_with_reasons` (viesti "Sari T. ei enää sovi keikalle: Poissa.", snapshot ennallaan)
+    - `test_ac6_recheck_uses_current_schedule`
+    - `test_ac12_rejected_assign_changes_nothing` (9 tapausta: AC-6, AC-7 ×3, AC-8 ×2, AC-9 ×2 ja AC-11; koko snapshot, myös `notification` ja `audit_event`)
+    - `test_ac13_assigned_job_counts_in_substitute_day`
+    - `test_ac14_leppavaara_after_sari_needs_door_confirmation`
+    - `test_ac15_kerava_any_candidate_rejected`.
+  - Apukeikka lisätään testin paikallisella funktiolla. Lauttasaaren keikan tunniste haetaan ennen apukeikkaa, koska sen jälkeen asiakkaalla on kaksi keikkaa samana päivänä.
+  - Tarkistukset:
+    - Testit menivät läpi ilman tuotantokoodin muutoksia.
+    - Mutaatiotarkistus: kun esteiden tarkistus ohitettiin väliaikaisesti `assign_substitute`-funktiossa, 8 estoja koskevaa testiä kaatui. Tiedosto palautettiin.
+  - Tulokset: `test_api_assign.py` 29 passed. `npm run check` exit 0 (368 passed).
   - Sisältö: integraatiotestit T6:n vahvistukselle. Tuotantokoodiin ei odoteta muutoksia. Jos testi epäonnistuu, korjaus tehdään designin rajoissa ja kirjataan toteutusmerkintään.
   - Testit (`test_api_assign.py`):
     - `test_ac6_excluded_cleaner_rejected_with_reasons` (Sarin poissaolo 8.12. API:n kautta)

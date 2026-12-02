@@ -1,11 +1,12 @@
-"""Spec 004: confirming a substitute POST /api/jobs/{id}/assign (AC-4-AC-11)."""
+"""Spec 004: confirming a substitute POST /api/jobs/{id}/assign (AC-4-AC-15)."""
 
-from datetime import date
+from datetime import date, time
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.domain.enums import JobStatus
 from app.models import Cleaner, Job
 from app.seed import scenario
 from tests.helpers import (
@@ -13,6 +14,7 @@ from tests.helpers import (
     cleaner_by_name,
     job_by_customer,
     record_laura_absence,
+    snapshot,
 )
 
 TUESDAY = date(2026, 12, 8)
@@ -253,3 +255,203 @@ def test_assign_request_rejects_unknown_fields(client: TestClient) -> None:
 
     assert response.status_code == 422
     assert isinstance(response.json()["detail"], list)  # FastAPI's validation error
+
+
+# T7: recheck, no change on rejection and scenarios (AC-6, AC-12-AC-15)
+
+NEXT_TUESDAY = date(2026, 12, 15)
+
+
+def _post_absence(client: TestClient, name: str, start: date, end: date) -> None:
+    response = client.post(
+        "/api/absences",
+        json={
+            "cleaner_id": cleaner_by_name(client, name),
+            "start_date": start.isoformat(),
+            "end_date": end.isoformat(),
+        },
+    )
+    assert response.status_code == 201, response.text
+
+
+def _add_helper_job(client: TestClient) -> int:
+    """An extra job at Koti Saarela on Tue 9.00 for 60 min, Laura's and in the work queue."""
+    customer_job = _lauttasaari(client)
+    laura_id = cleaner_by_name(client, scenario.LAURA_NAME)
+    with app_session(client) as session:
+        customer_id = session.get(Job, customer_job).customer_id
+        job = Job(
+            customer_id=customer_id,
+            date=TUESDAY,
+            start_time=time(9, 0),
+            duration_min=60,
+            assigned_cleaner_id=laura_id,
+            original_cleaner_id=laura_id,
+            status=JobStatus.NEEDS_ACTION,
+            version=1,
+        )
+        session.add(job)
+        session.commit()
+        return job.id
+
+
+def _snapshot(client: TestClient) -> dict[str, list[tuple]]:
+    with app_session(client) as session:
+        return snapshot(session)
+
+
+def _names(candidates: list[dict]) -> list[str]:
+    return [c["name"] for c in candidates]
+
+
+def test_ac6_excluded_cleaner_rejected_with_reasons(client: TestClient) -> None:
+    record_laura_absence(client)
+    _post_absence(client, scenario.SARI_NAME, TUESDAY, TUESDAY)
+    before = _snapshot(client)
+
+    response = _assign(client, _lauttasaari(client), cleaner_by_name(client, scenario.SARI_NAME))
+
+    detail = _assert_error(response, 409, "CANDIDATE_NOT_AVAILABLE")
+    assert detail == "Sari T. ei enää sovi keikalle: Poissa."
+    assert _snapshot(client) == before
+
+
+def test_ac6_recheck_uses_current_schedule(client: TestClient) -> None:
+    record_laura_absence(client)
+    lauttasaari_id = _lauttasaari(client)  # before the helper job makes the name ambiguous
+    helper_id = _add_helper_job(client)
+    sari_id = cleaner_by_name(client, scenario.SARI_NAME)
+    assert _assign(client, lauttasaari_id, sari_id).status_code == 200
+
+    response = _assign(client, helper_id, sari_id)
+
+    detail = _assert_error(response, 409, "CANDIDATE_NOT_AVAILABLE")
+    assert detail.startswith("Sari T. ei enää sovi keikalle: ")
+
+
+def _case_excluded(client: TestClient) -> tuple[int, int, dict[str, Any]]:
+    _post_absence(client, scenario.SARI_NAME, TUESDAY, TUESDAY)
+    return _lauttasaari(client), cleaner_by_name(client, scenario.SARI_NAME), {}
+
+
+def _case_unknown_cleaner(client: TestClient) -> tuple[int, int, dict[str, Any]]:
+    return _lauttasaari(client), 999_999, {}
+
+
+def _case_inactive_cleaner(client: TestClient) -> tuple[int, int, dict[str, Any]]:
+    sari_id = cleaner_by_name(client, scenario.SARI_NAME)
+    with app_session(client) as session:
+        session.get(Cleaner, sari_id).active = False
+        session.commit()
+    return _lauttasaari(client), sari_id, {}
+
+
+def _case_current_assignee(client: TestClient) -> tuple[int, int, dict[str, Any]]:
+    return _lauttasaari(client), cleaner_by_name(client, scenario.LAURA_NAME), {}
+
+
+def _case_scheduled_job(client: TestClient) -> tuple[int, int, dict[str, Any]]:
+    job_id = job_by_customer(client, scenario.LAUTTASAARI_CUSTOMER_NAME, NEXT_TUESDAY)
+    with app_session(client) as session:
+        assert session.get(Job, job_id).status == JobStatus.SCHEDULED
+    return job_id, cleaner_by_name(client, scenario.SARI_NAME), {}
+
+
+def _case_unknown_job(client: TestClient) -> tuple[int, int, dict[str, Any]]:
+    return 999_999, cleaner_by_name(client, scenario.SARI_NAME), {}
+
+
+def _case_door_missing(client: TestClient) -> tuple[int, int, dict[str, Any]]:
+    return _leppavaara(client), cleaner_by_name(client, scenario.MARKO_NAME), {}
+
+
+def _case_door_false(client: TestClient) -> tuple[int, int, dict[str, Any]]:
+    marko_id = cleaner_by_name(client, scenario.MARKO_NAME)
+    return _leppavaara(client), marko_id, {"door_confirmed": False}
+
+
+def _case_key(client: TestClient) -> tuple[int, int, dict[str, Any]]:
+    job_id = job_by_customer(client, scenario.KERAVA_CUSTOMER_NAME, WEDNESDAY)
+    candidates = client.get(f"/api/jobs/{job_id}/candidates").json()["candidates"]
+    return job_id, candidates[0]["cleaner_id"], {}
+
+
+@pytest.mark.parametrize(
+    ("setup", "status", "code"),
+    [
+        pytest.param(_case_excluded, 409, "CANDIDATE_NOT_AVAILABLE", id="ac6_excluded"),
+        pytest.param(_case_unknown_cleaner, 422, "CLEANER_NOT_FOUND", id="ac7_unknown_cleaner"),
+        pytest.param(_case_inactive_cleaner, 422, "CLEANER_INACTIVE", id="ac7_inactive_cleaner"),
+        pytest.param(
+            _case_current_assignee, 422, "CLEANER_ALREADY_ASSIGNED", id="ac7_current_assignee"
+        ),
+        pytest.param(_case_scheduled_job, 409, "JOB_NOT_ACTIONABLE", id="ac8_scheduled_job"),
+        pytest.param(_case_unknown_job, 404, "JOB_NOT_FOUND", id="ac8_unknown_job"),
+        pytest.param(_case_door_missing, 422, "DOOR_CONFIRMATION_REQUIRED", id="ac9_door_missing"),
+        pytest.param(_case_door_false, 422, "DOOR_CONFIRMATION_REQUIRED", id="ac9_door_false"),
+        pytest.param(_case_key, 422, "KEY_NOT_AVAILABLE", id="ac11_key"),
+    ],
+)
+def test_ac12_rejected_assign_changes_nothing(
+    client: TestClient, setup: Any, status: int, code: str
+) -> None:
+    record_laura_absence(client)
+    job_id, cleaner_id, extra = setup(client)
+    before = _snapshot(client)
+    assert before["audit_event"]  # the absence event is there to be kept
+
+    response = _assign(client, job_id, cleaner_id, **extra)
+
+    _assert_error(response, status, code)
+    assert _snapshot(client) == before  # jobs, notifications and the audit log included
+
+
+def test_ac13_assigned_job_counts_in_substitute_day(client: TestClient) -> None:
+    record_laura_absence(client)
+    lauttasaari_id = _lauttasaari(client)  # before the helper job makes the name ambiguous
+    helper_id = _add_helper_job(client)
+    sari_id = cleaner_by_name(client, scenario.SARI_NAME)
+
+    before = client.get(f"/api/jobs/{helper_id}/candidates").json()
+    assert scenario.SARI_NAME in _names(before["candidates"])
+
+    assert _assign(client, lauttasaari_id, sari_id).status_code == 200
+
+    after = client.get(f"/api/jobs/{helper_id}/candidates").json()
+    assert scenario.SARI_NAME not in _names(after["candidates"])
+    assert scenario.SARI_NAME in _names(after["excluded"])
+
+
+def test_ac14_leppavaara_after_sari_needs_door_confirmation(client: TestClient) -> None:
+    record_laura_absence(client)
+    sari_id = cleaner_by_name(client, scenario.SARI_NAME)
+    assert _assign(client, _lauttasaari(client), sari_id).status_code == 200
+    job_id = _leppavaara(client)
+
+    best = client.get(f"/api/jobs/{job_id}/candidates").json()["candidates"][0]
+
+    assert best["name"] == scenario.MARKO_NAME
+    assert (best["start_time"], best["lateness_min"]) == ("13:15:00", 45)
+    assert best["door_confirmation_required"] is True
+
+    without = _assign(client, job_id, best["cleaner_id"])
+    _assert_error(without, 422, "DOOR_CONFIRMATION_REQUIRED")
+
+    confirmed = _assign(client, job_id, best["cleaner_id"], door_confirmed=True)
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.json()["start_time"] == "13:15:00"
+    assert confirmed.json()["status"] == "REASSIGNED"
+
+
+def test_ac15_kerava_any_candidate_rejected(client: TestClient) -> None:
+    record_laura_absence(client)
+    job_id = job_by_customer(client, scenario.KERAVA_CUSTOMER_NAME, WEDNESDAY)
+    candidates = client.get(f"/api/jobs/{job_id}/candidates").json()["candidates"]
+    assert candidates  # spec 002 M-2: at least one suitable candidate
+
+    for candidate in candidates:
+        response = _assign(client, job_id, candidate["cleaner_id"])
+        detail = _assert_error(response, 422, "KEY_NOT_AVAILABLE")
+        assert scenario.LAURA_NAME in detail
+
+    assert job_id in [j["id"] for j in client.get("/api/queue").json()]
