@@ -83,7 +83,7 @@ Huomioita:
     - AC-5: väliaikainen kenttä `probe_field` → `check` exit 1 viestillä "API-tyypit ovat vanhentuneet" → `npm run types` → `types:check` ilmoitti "ajan tasalla". `check` kaatui silti AC-4:n testiin, koska kenttä muuttaa `/api/meta`-vastausta, kuten pitääkin. Kenttä poistettiin ja tyypit generoitiin uudelleen.
     - AC-6: väliaikainen `import sys` (F401) → `check` exit 1. Muutos palautettiin, ja `backend/app`-hakemistossa ei ole diffiä.
 
-- [ ] **T6 – Etusivu: banneri ja palvelimen tila** · AC: AC-2 (UI), AC-4 (frontend), AC-7, E2 · Koko: M
+- [x] **T6 – Etusivu: banneri ja palvelimen tila** · AC: AC-2 (UI), AC-4 (frontend), AC-7, E2 · Koko: M
   - Sisältö:
     - `getJson` ja `ApiError`
     - `useHealth` ja `useMeta` generoiduilla tyypeillä
@@ -93,6 +93,7 @@ Huomioita:
   - Tarkistus: `npm run check` menee läpi.
     - Käsin: `npm run dev` → etusivulla näkyvät banneri "Demopäivä: ti 8.12.2026" ja teksti "Palvelin toimii · Tietokanta OK".
     - Käsin (E2): `dev:api` pysäytetään → näkyy "Palvelimeen ei saada yhteyttä." ja painike "Yritä uudelleen".
+  - Toteutettu 2026-12-02: kaikki listatut tiedostot. Uusia testejä ei ole, koska spec rajaa frontendin yksikkötestit pois. AC-4:n frontend-osan tarkistaa tsc: `useMeta` käyttää tyyppiä `components["schemas"]["MetaResponse"]`. `formatDemoDate`-funktion `Intl`-muotoilu tarkistettiin Nodella (`"ti 8.12.2026"`). `npm run check` exit 0 (16 passed), ja `npm run build` OK. Käsin: uvicorn ja Vite käynnistettiin, ja proxyn kautta `/api/meta` ja `/api/health` palauttavat 200. Vite tarjoilee uuden `App.tsx`:n, ja backend tarjoilee uuden `dist`-käännöksen. Selaimessa näkyvä banneri ja tila sekä E2 jäivät kehittäjän tarkistettaviksi.
 
 - [ ] **T7 – Docker-image ja compose** · AC: AC-1, AC-2 · Koko: M
   - Sisältö:
