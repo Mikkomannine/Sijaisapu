@@ -41,3 +41,18 @@ Uusi palvelu käyttää oletuksena arvoa `commit`. Render hyväksyy vanhan kent�
 **Vaikutus:** muuttuu yksi rivi designissa (Logiikka → Render) ja tehtävässä T9. Vaihtoehdossa 2 muuttuvat myös specin oletus ja avoin kysymys. Hyväksymiskriteeri AC-10 ("main-haaraan pushataan → Render julkaisee automaattisesti") pysyy samana kaikissa vaihtoehdoissa. Vaihtoehdossa 2 julkaisu vain odottaa vihreää CI:tä.
 
 **Päätös:** kehittäjä valitsi vaihtoehdon 1, `autoDeployTrigger: commit` (2026-12-02, vastaus T9:n toteutuksessa). `render.yaml` on toteutettu tämän mukaan. Designin ja tehtävän T9 rivin `autoDeploy: true` päivittää kehittäjä.
+
+## M-4 Tuntematon `/api/`-polku palauttaa 404:n kaikilla metodeilla (pikakorjaus, 2026-12-02)
+
+**Havainto (katselmointi, suositus 1):** kun frontendin käännös on käytössä, catch-all-reitti on vain GET. Siksi esimerkiksi `POST /api/olematon` palautti 405:n eikä 404:ää. AC-3 koskee kuitenkin yleisesti olematonta `/api/`-polkua. Hyväksytyssä designissa (Logiikka → `mount_frontend`) API-polut tunnistetaan catch-all-reitin sisällä, ja reitti palauttaa niille 404:n.
+
+**Toteutettu:** kehittäjä pyysi korjauksen pikakorjauksena.
+- `backend/app/spa.py` rekisteröi oman polkumuuntimen `non_api_path` (regex `(?!api(?:/|$)).*`). Catch-all-reitti on nyt `GET /{full_path:non_api_path}`, joten se ei osu polkuun `api` eikä `api/`-alkuisiin polkuihin. Reitin sisäinen API-tarkistus poistettiin. Muuten käytös on ennallaan.
+- Tuntemattomat API-polut saavat FastAPI:n JSON-404:n kaikilla metodeilla. Tunnetun API-polun väärä metodi (esim. `POST /api/health`) palauttaa edelleen 405:n.
+- Uudet testit: `test_ac3_unknown_api_path_returns_json_404_for_all_methods` (POST, PUT, PATCH ja DELETE kolmella polulla) ja `test_ac3_known_api_path_with_wrong_method_returns_405`.
+
+Hyväksymiskriteereihin ei tule muutoksia.
+
+**Ehdotus:** designin `mount_frontend`-kohdan vaihe 2 päivitetään muotoon "Rekisteröi `GET /{full_path:non_api_path}`, jossa polkumuunnin ei hyväksy polkua `api` eikä `api/`-alkuisia polkuja. Tuntemattomat API-polut saavat reitittimen JSON-404:n kaikilla metodeilla (E3)". Ensimmäinen alakohta (`full_path == "api"` → 404) poistetaan. Hyväksytyn designin muuttaa kehittäjä.
+
+**Päätös:** (kehittäjä)

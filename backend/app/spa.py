@@ -3,7 +3,22 @@
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, Response
+from starlette.convertors import PathConvertor, register_url_convertor
+
+
+class NonApiPathConvertor(PathConvertor):
+    """Like the `path` convertor, but never matches `api` or anything under `api/`.
+
+    Keeping API paths out of the catch-all route means unknown API paths get the
+    router's JSON 404 for every HTTP method (a GET-only catch-all would turn other
+    methods into 405), and known API paths keep their own 405 responses.
+    """
+
+    regex = r"(?!api(?:/|$)).*"
+
+
+register_url_convertor("non_api_path", NonApiPathConvertor())
 
 
 def mount_frontend(app: FastAPI, dist_dir: Path | None) -> None:
@@ -18,12 +33,8 @@ def mount_frontend(app: FastAPI, dist_dir: Path | None) -> None:
     root = dist_dir.resolve()
     index_file = root / "index.html"
 
-    @app.get("/{full_path:path}", include_in_schema=False)
+    @app.get("/{full_path:non_api_path}", include_in_schema=False)
     def serve_frontend(full_path: str) -> Response:
-        # Unknown API paths must stay JSON 404s, not the frontend page.
-        if full_path == "api" or full_path.startswith("api/"):
-            return JSONResponse(status_code=404, content={"detail": "Not Found"})
-
         candidate = (root / full_path).resolve()
         if candidate.is_relative_to(root) and candidate.is_file():
             return FileResponse(candidate)

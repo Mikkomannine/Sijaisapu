@@ -61,6 +61,25 @@ def test_ac3_unknown_api_path_returns_json_404(spa_client: TestClient, path: str
     assert response.json() == {"detail": "Not Found"}
 
 
+@pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
+@pytest.mark.parametrize("path", ["/api", "/api/olematon", "/api/jobs/1/olematon"])
+def test_ac3_unknown_api_path_returns_json_404_for_all_methods(
+    spa_client: TestClient, method: str, path: str
+) -> None:
+    response = spa_client.request(method, path)
+
+    assert response.status_code == 404
+    assert response.headers["content-type"].startswith("application/json")
+    assert response.json() == {"detail": "Not Found"}
+
+
+def test_ac3_known_api_path_with_wrong_method_returns_405(spa_client: TestClient) -> None:
+    response = spa_client.post("/api/health")
+
+    assert response.status_code == 405
+    assert response.json() == {"detail": "Method Not Allowed"}
+
+
 @pytest.mark.parametrize("path", ["/..%2Fsecret.txt", "/assets/..%2F..%2Fsecret.txt"])
 def test_ac3_path_traversal_does_not_leak_files(spa_client: TestClient, path: str) -> None:
     response = spa_client.get(path)
