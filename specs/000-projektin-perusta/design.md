@@ -172,7 +172,7 @@ Lyhenne `UV` tarkoittaa alla komentoa `uv run --directory backend`.
 - **Job `docker`:** `docker build .` (vain rakennus, ei pushia).
 
 ### Render (`render.yaml`)
-Palvelu määritellään seuraavasti: `type: web`, `runtime: docker`, `plan: free`, `region: frankfurt`, `branch: main`, `autoDeploy: true`, `healthCheckPath: /api/health` ja `envVars: PORT=8000`. Kehittäjä luo palvelun Renderissä valinnalla "New → Blueprint" ja kirjaa julkisen osoitteen README:hen.
+Palvelu määritellään seuraavasti: `type: web`, `runtime: docker`, `plan: free`, `region: frankfurt`, `branch: main`, `autoDeployTrigger: commit`, `healthCheckPath: /api/health` ja `envVars: PORT=8000`. Kehittäjä luo palvelun Renderissä valinnalla "New → Blueprint" ja kirjaa julkisen osoitteen README:hen.
 
 ## Käyttöliittymä
 Etusivu (`App.tsx`) on yksi näkymä.

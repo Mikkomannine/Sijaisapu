@@ -137,7 +137,7 @@ Huomioita:
     GitHub-repo, push ja CI:n punainen ajo jäivät kehittäjälle.
 
 - [x] **T9 – Render-julkaisu** · AC: AC-10 · Koko: S
-  - Sisältö: `render.yaml` (`type: web`, `runtime: docker`, `plan: free`, `region: frankfurt`, `branch: main`, `autoDeploy: true`, `healthCheckPath: /api/health`, `PORT=8000`).
+  - Sisältö: `render.yaml` (`type: web`, `runtime: docker`, `plan: free`, `region: frankfurt`, `branch: main`, `autoDeployTrigger: commit`, `healthCheckPath: /api/health`, `PORT=8000`).
   - Tiedostot: `render.yaml`
   - Tarkistus: kehittäjä luo palvelun Renderissä (New → Blueprint) ja pushaa main-haaraan.
     - Julkaistun osoitteen `/api/health` palauttaa 200.
