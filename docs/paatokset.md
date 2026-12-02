@@ -88,3 +88,18 @@ Muoto: **P-nnn Otsikko** · Tila · Päivä
 - Päätös: frontendissa TypeScript lukitaan versioon `~5.9.3`, ja lintterinä käytetään ESLintiä (typescript-eslint, react-hooks ja react-refresh) P-010:n mukaisesti. `create-vite@9`:n `react-ts`-pohjan oletukset (TypeScript 7 ja oxlint) korvataan. Molempiin tsconfigeihin lisätään `"strict": true`, koska se ei ole TS 5.9:ssä oletus.
 - Perustelu: TypeScript 7 ei käy kahden keskeisen työkalun kanssa. typescript-eslint 8.74 vaatii `typescript >=4.8.4 <6.1.0`, ja openapi-typescript 7.13 (P-005, tyyppiputki) vaatii `typescript ^5.x`. P-010:ssä on jo päätetty ESLintistä.
 - Vaihtoehdot: TypeScript 7 ja oxlint (pohjan oletus). Tällöin P-010 ja P-005 pitäisi avata uudelleen, ja tyyppigeneroinnille pitäisi etsiä TS 7:ää tukeva työkalu. Voidaan harkita uudelleen, kun openapi-typescript ja typescript-eslint tukevat TS 7:ää.
+
+**P-018 Esimerkkidata generoidaan koodissa kiinteällä siemenellä, ei migraatioita** · HYVÄKSYTTY · 2026-12-02
+- Päätös: esimerkkidata luodaan puhtaalla funktiolla `build_seed_data()`, joka käyttää kiinteää siementä (`random.Random(20261208)`) ja viikkopohjaa. Jokaisella siivoojalla on kaksi keikkapaikkaa arkipäivässä, ja jokaisella paikalla on neljän viikon kiertomalli. Skenaarion tiedot lukitaan käsin (`app/seed/scenario.py`). Käynnistyksessä taulut pudotetaan ja luodaan uudelleen (`drop_all` ja `create_all`) ilman migraatioita. Nollaus tyhjentää taulut ja lisää datan yhdessä transaktiossa. (spec 001)
+- Perustelu: data on joka kerta sama (P-007), ja skenaariota voi säätää yhdestä paikasta. Viikkopohja takaa rakenteen avulla, että keikat eivät mene päällekkäin ja että tiheydet täsmäävät. Data luodaan uudelleen joka käynnistyksessä, joten migraatioista ei olisi hyötyä.
+- Vaihtoehdot: data commitoituna JSON- tai CSV-tiedostona (noin 1 000 keikkaa on hankala tarkistaa ja säätää käsin) tai Alembic-migraatiot (uusi riippuvuus ilman hyötyä demossa).
+
+**P-019 SQLiten viiteavainten valvonta päälle** · HYVÄKSYTTY · 2026-12-02
+- Päätös: `make_engine` asettaa SQLite-yhteyksille `PRAGMA foreign_keys=ON`. (spec 001)
+- Perustelu: SQLite ei oletuksena valvo viiteavaimia, jolloin virheellinen viittaus (esim. keikka olemattomalle siivoojalle) menisi läpi huomaamatta. PostgreSQL valvoo ne aina, joten käytös on yhtenäinen (P-002).
+- Vaihtoehdot: oletus (ei valvontaa). Virheet näkyisivät vasta käyttöliittymässä.
+
+**P-020 Modaalit natiivilla `<dialog>`-elementillä** · HYVÄKSYTTY · 2026-12-02
+- Päätös: vahvistus- ja lomakemodaalit tehdään HTML:n `<dialog>`-elementillä (`showModal()`) ja Tailwindilla. Ensimmäinen on nollauksen vahvistus (spec 001), ja sama komponentti käy poissaolon kirjaukseen (spec 003).
+- Perustelu: selain hoitaa fokuksen, taustan estämisen ja Esc-näppäimen, eikä uutta riippuvuutta tarvita.
+- Vaihtoehdot: UI-kirjasto (Radix, Headless UI), joka olisi uusi riippuvuus, tai selaimen `confirm()`, jonka kehittäjä hylkäsi specissä 001.

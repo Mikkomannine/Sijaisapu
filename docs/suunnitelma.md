@@ -144,7 +144,7 @@ Frontendin TypeScript-tyypit generoidaan FastAPI:n OpenAPI-skeemasta (openapi-ty
 ## 9. Esimerkkidata ja valmiit skenaariot
 
 Kaikki tiedot ovat keksittyjä:
-- 12 siivoojaa (etunimi ja sukunimen alkukirjain), 30 asiakasta Helsingissä, Espoossa, Vantaalla, Keravalla ja Nurmijärvellä
+- 12 siivoojaa (etunimi ja sukunimen alkukirjain), noin 180 asiakasta Helsingissä, Espoossa, Vantaalla, Keravalla ja Nurmijärvellä. Määrä on mitoitettu niin, että asiakkaiden tiheydet (1, 2 tai 4 kertaa kuussa) ja noin 2 keikkaa siivoojaa kohden päivässä täsmäävät (kehittäjän päätös 2026-12-02, spec 001).
 - keksityt osoitteet, keikkoja noin 2 per siivooja per päivä
 - 8 viikon historia, josta "käynyt aiemmin" lasketaan.
 
