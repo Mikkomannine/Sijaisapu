@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.config import DEMO_DATE
 from app.db.session import get_db
-from app.schemas.jobs import DayResponse
-from app.services.schedule import get_day
+from app.schemas.jobs import DayResponse, JobSummary
+from app.services.schedule import get_day, get_queue
 
 router = APIRouter(tags=["schedule"])
 
@@ -21,3 +21,9 @@ def read_day(
 ) -> DayResponse:
     """Active cleaners by name with their jobs of the day and absence flag."""
     return DayResponse.model_validate(get_day(db, date or DEMO_DATE))
+
+
+@router.get("/queue", response_model=list[JobSummary])
+def read_queue(db: Annotated[Session, Depends(get_db)]) -> list[JobSummary]:
+    """Jobs that need action, earliest first. The assignee is the absent cleaner."""
+    return [JobSummary.model_validate(job) for job in get_queue(db)]

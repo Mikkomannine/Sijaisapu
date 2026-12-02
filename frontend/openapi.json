@@ -142,6 +142,32 @@
         }
       }
     },
+    "/api/queue": {
+      "get": {
+        "tags": [
+          "schedule"
+        ],
+        "summary": "Read Queue",
+        "description": "Jobs that need action, earliest first. The assignee is the absent cleaner.",
+        "operationId": "read_queue_api_queue_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Read Queue Api Queue Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/absences/preview": {
       "post": {
         "tags": [

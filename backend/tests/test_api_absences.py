@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.domain.enums import JobStatus
 from app.models import Absence, Cleaner, Customer, Job
 from app.seed import scenario
+from app.services.candidates import evaluate_job_candidates
 from tests.helpers import snapshot
 
 MONDAY = date(2026, 12, 7)
@@ -421,3 +422,19 @@ def test_ac11_preview_returns_same_errors(
     assert _snapshot(client) == before
     recorded = _post(client, cleaner_id, start, end)
     assert (recorded.status_code, recorded.json()) == (preview.status_code, preview.json())
+
+
+def test_ac9_recorded_absence_excludes_cleaner_from_candidates(client: TestClient) -> None:
+    sari_id = _cleaner_id(client, scenario.SARI_NAME)
+    job_id = _job_id(client, scenario.LAUTTASAARI_CUSTOMER_NAME, TUESDAY)
+    with _session(client) as session:
+        before = evaluate_job_candidates(session, job_id)
+    assert sari_id in [c.cleaner_id for c in before.candidates]
+
+    assert _post(client, sari_id, TUESDAY, TUESDAY).status_code == 201
+
+    with _session(client) as session:
+        result = evaluate_job_candidates(session, job_id)
+    assert sari_id not in [c.cleaner_id for c in result.candidates]
+    sari = next(e for e in result.excluded if e.cleaner_id == sari_id)
+    assert [r.text for r in sari.reasons] == ["Poissa"]

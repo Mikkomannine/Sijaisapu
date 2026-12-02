@@ -235,3 +235,27 @@ def test_day_cleaner_workday_times(client: TestClient) -> None:
             start.isoformat(),
             end.isoformat(),
         )
+
+
+def test_ac15_laura_absent_on_tuesday_with_needs_action_jobs(client: TestClient) -> None:
+    with _session(client) as session:
+        laura_id = _cleaner_id(session, scenario.LAURA_NAME)
+    response = client.post(
+        "/api/absences",
+        json={
+            "cleaner_id": laura_id,
+            "start_date": TUESDAY.isoformat(),
+            "end_date": WEDNESDAY.isoformat(),
+        },
+    )
+    assert response.status_code == 201
+
+    cleaners = {c["name"]: c for c in _get_day(client, TUESDAY)["cleaners"]}
+
+    laura = cleaners[scenario.LAURA_NAME]
+    assert laura["absent"] is True
+    assert [(j["customer_name"], j["start_time"], j["status"]) for j in laura["jobs"]] == [
+        (scenario.LAUTTASAARI_CUSTOMER_NAME, "09:00:00", "NEEDS_ACTION"),
+        (scenario.LEPPAVAARA_CUSTOMER_NAME, "12:30:00", "NEEDS_ACTION"),
+    ]
+    assert not any(c["absent"] for name, c in cleaners.items() if name != scenario.LAURA_NAME)

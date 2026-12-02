@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import DEMO_DATE, PLAN_END_DATE
 from app.domain.calendar import adjacent_workdays
+from app.domain.enums import JobStatus
 from app.models import Absence, Cleaner, Customer, Job
 from app.services.views import DayCleanerView, DayView, JobView
 
@@ -87,3 +88,8 @@ def get_day(session: Session, day: dt.date) -> DayView:
             for c in cleaners
         ),
     )
+
+
+def get_queue(session: Session) -> list[JobView]:
+    """Jobs in NEEDS_ACTION from every day, earliest first; ties by id (AC-16)."""
+    return _job_views(session, Job.status == JobStatus.NEEDS_ACTION)

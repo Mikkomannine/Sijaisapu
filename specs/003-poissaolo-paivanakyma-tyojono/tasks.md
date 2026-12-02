@@ -104,7 +104,8 @@ Huomioita:
   - Tiedostot: `backend/app/api/absences.py`, generoidut tyypit, `backend/tests/test_api_absences.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_api_absences.py` ja `npm run check` menevät läpi.
 
-- [ ] **T7 – Työjono `GET /api/queue` ja skenaariotestit** · AC: AC-16, AC-17, AC-15, AC-9 · Koko: S
+- [x] **T7 – Työjono `GET /api/queue` ja skenaariotestit** · AC: AC-16, AC-17, AC-15, AC-9 · Koko: S
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/services/schedule.py`, `backend/app/api/schedule.py`, generoidut `frontend/openapi.json` ja `frontend/src/api/schema.d.ts`, `backend/tests/test_api_queue.py` (uusi), `backend/tests/test_api_day.py` ja `backend/tests/test_api_absences.py`. Testit: `test_ac16_queue_sorted_with_fields`, `test_ac16_empty_queue_is_empty_list`, `test_ac17_laura_scenario_queue_order`, `test_ac15_laura_absent_on_tuesday_with_needs_action_jobs` ja `test_ac9_recorded_absence_excludes_cleaner_from_candidates`. Kolme tiedostoa yhteensä 45 passed. `npm run check` exit 0 (280 passed).
   - Sisältö:
     - `get_queue`: `_job_views(Job.status == NEEDS_ACTION)`, järjestys päivä, alkuaika ja `id`
     - reitti `GET /queue` (`list[JobSummary]`)

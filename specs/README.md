@@ -16,7 +16,7 @@ Ominaisuudet toteutetaan tässä järjestyksessä. Jokainen ominaisuus kulkee SD
 | 000 | Projektin perusta: rungot, Docker, CI, API-tyyppiputki, komennot ja ensimmäinen julkaisu Renderiin | Must | 10, 11 | Valmis |
 | 001 | Esimerkkidata ja skenaario "Laura K. sairastuu", demon nollaus | Must | 6, 9 | Valmis |
 | 002 | Sijaisen valintalogiikka: karsinta, pisteytys, matka-aika | Must | 5 | Valmis |
-| 003 | Poissaolon kirjaus, päivänäkymä ja työjono | Must | 3 (1–3), 7, 8 | Toteutuksessa (6/11) |
+| 003 | Poissaolon kirjaus, päivänäkymä ja työjono | Must | 3 (1–3), 7, 8 | Toteutuksessa (7/11) |
 | 004 | Sijaisehdotukset ja vahvistus, viestit, tapahtumaloki, oven avauksen varmistus (P2) | Must | 3 (4–8), 4, 7, 8 | Ei aloitettu |
 | 005 | Siirto ja peruutus, kun sijaista ei ole (P1) | Must | 4, 7 | Ei aloitettu |
 | 006 | Avainpoikkeus (P3) | Should | 4, 6 | Ei aloitettu |
