@@ -140,7 +140,8 @@ Huomioita:
   - Tiedostot: `frontend/src/components/Timeline.tsx` (uusi), `frontend/src/components/DayView.tsx` (uusi), `frontend/src/App.tsx`
   - Tarkistus: `npm run check` menee läpi. Käsin `npm run dev`, tarkistuslistan kohdat 1 (ilman jonoa) ja 2 sekä kohta 7 päivänäkymän osalta. Laura K.:n keikat näkyvät ti 8.12. klo 9.00 ja 12.30.
 
-- [ ] **T10 – Työjono** · AC: AC-22 · Koko: S
+- [x] **T10 – Työjono** · AC: AC-22 · Koko: S
+  - *Toteutettu 2026-12-02.* Tiedostot: `frontend/src/components/WorkQueue.tsx` (uusi) ja `frontend/src/App.tsx`. Testit: ei yksikkötestejä (spec 000). `npm run check` exit 0 (280 passed). Käsin Chromessa (`npm run dev`): tyhjän jonon teksti "Ei toimenpiteitä vaativia keikkoja." ja lukumäärä 0. Lauran poissaolo 8.–9.12. kirjattiin API:n kautta (fetch sivulta, ei `/docs`-sivulta), ja uudelleenlatauksen jälkeen jonossa oli neljä korttia järjestyksessä Saarela ti 9.00, Lehtimäki ti 12.30, Keränen ke 9.00 ja Nurminen ke 13.00, ja jokaisella kortilla oli päivä ja aika, alue ja kunta, sisäänpääsytapa, tilamerkki ja "Poissa: Laura K.". Laskuri näytti 4. Kohta 7 jonon osalta: backend pysäytettynä "Työjonoa ei saatu haettua." ja "Yritä uudelleen", joka palauttaa jonon backendin käynnistyttyä.
   - Sisältö:
     - `WorkQueue.tsx`: otsikko "Työjono" ja lukumäärä
     - kortit, joissa on asiakas, "ti 8.12. klo 9.00–12.00", alue ja kunta, sisäänpääsytapa suomeksi, tilamerkki ja "Poissa: <nimi>"

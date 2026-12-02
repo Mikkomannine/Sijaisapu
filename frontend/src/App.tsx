@@ -3,6 +3,7 @@ import { ApiError } from './api/client'
 import { useHealth, useMeta } from './api/hooks'
 import { DayView } from './components/DayView'
 import { ResetDemoButton } from './components/ResetDemoButton'
+import { WorkQueue } from './components/WorkQueue'
 import { formatDemoDate } from './format'
 
 function DemoDateBanner() {
@@ -81,7 +82,12 @@ function App() {
     <main className="mx-auto max-w-7xl space-y-4 p-6">
       <h1 className="text-2xl font-semibold text-slate-900">Sijaisapu</h1>
       <DemoDateBanner />
-      <DayView date={selectedDate} onDateChange={setSelectedDate} />
+      {/* Wide screens: day view and queue side by side; the queue keeps a fixed width so that
+          the timeline gets as much room as possible. Narrow screens: queue below. */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <DayView date={selectedDate} onDateChange={setSelectedDate} />
+        <WorkQueue />
+      </div>
       <ServerStatusCard />
     </main>
   )
