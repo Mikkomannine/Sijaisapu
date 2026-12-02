@@ -86,7 +86,7 @@ Huomioita:
   - Tarkistus: `uv run --directory backend pytest tests/test_candidates.py tests/test_feasibility.py tests/test_scoring.py tests/test_travel.py` ja `npm run check` menevät läpi.
   - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/candidates.py` ja `backend/tests/test_candidates.py` (uusia) sekä `backend/tests/test_feasibility.py`, `backend/tests/test_scoring.py` ja `backend/tests/test_travel.py`. `domain_builders.py` ei muuttunut. Testit: kaikki tehtävälistan testit. `test_ac22_door_confirmation_threshold` tarkistaa merkinnän nyt myös `rank_candidates`-funktion kautta, ja `test_ac23_…` on parametrisoitu kolmella haltijalla. Neljä testitiedostoa 87 passed. `npm run check` exit 0 (156 passed).
 
-- [ ] **T8 – Palvelukerros ja skenaario "Laura K. sairastuu"** · AC: AC-24, AC-25, AC-26, AC-27 · Koko: M
+- [x] **T8 – Palvelukerros ja skenaario "Laura K. sairastuu"** · AC: AC-24, AC-25, AC-26, AC-27 · Koko: M
   - Sisältö: `evaluate_job_candidates` (keikka, siivoojat, päivän keikat ja sijainnit yhdellä joinilla, menneet käynnit, päivän poissaolot, toimisto vakioista ja `LookupError`, jos keikkaa ei ole). Kerros vain lukee.
   - Testit ensin: tiedostossa `test_scenario_laura.py` on fixture, joka luo jokaiselle testille oman kannan esimerkkidatalla ja Lauran poissaololla 8.–9.12. Testit:
     - `test_ac24_lauttasaari_best_is_sari`
@@ -98,6 +98,7 @@ Huomioita:
     Keikat haetaan asiakkaan nimellä ja päivällä.
   - Tiedostot: `backend/app/services/__init__.py`, `backend/app/services/candidates.py`, `backend/tests/test_scenario_laura.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_scenario_laura.py` ja `npm run check` menevät läpi. Jos jokin skenaariotesti ei mene läpi säädetyllä datalla, pysähdytään ja kirjataan muutosehdotus (spec, Säännöt ja oletukset).
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/services/__init__.py`, `backend/app/services/candidates.py` ja `backend/tests/test_scenario_laura.py` (uusia). Testit: viisi tehtävälistan skenaariotestiä ja lisäksi `test_missing_job_raises_lookup_error`. AC-24-testi tarkistaa myös, että kanta on kutsun jälkeen ennallaan. `test_scenario_laura.py` 6 passed. `npm run check` exit 0 (162 passed). Käsin: Sari T. 70,88 p klo 9.00, Marko N. klo 13.15 ja oven avauksen varmistus, Kerava: Ville E. ilman avainta, Nurmijärvi: 0 ehdokasta ja 11 karsittua.
 
 ## Kattavuus
 
