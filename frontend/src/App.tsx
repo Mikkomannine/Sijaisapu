@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { ApiError } from './api/client'
 import { useHealth, useMeta } from './api/hooks'
+import { DayView } from './components/DayView'
 import { ResetDemoButton } from './components/ResetDemoButton'
 import { formatDemoDate } from './format'
 
@@ -72,10 +74,14 @@ function ServerStatusCard() {
 }
 
 function App() {
+  // null shows the demo date; the day view's buttons then set the previous or next workday.
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+
   return (
-    <main className="mx-auto max-w-3xl space-y-4 p-6">
+    <main className="mx-auto max-w-7xl space-y-4 p-6">
       <h1 className="text-2xl font-semibold text-slate-900">Sijaisapu</h1>
       <DemoDateBanner />
+      <DayView date={selectedDate} onDateChange={setSelectedDate} />
       <ServerStatusCard />
     </main>
   )
