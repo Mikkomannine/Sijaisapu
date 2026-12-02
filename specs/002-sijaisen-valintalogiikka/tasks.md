@@ -31,11 +31,12 @@ Huomioita:
   - Tarkistus: `npm run check` menee läpi. Lisäksi tulostetaan käsin `build_seed_data()`:sta Sari T.:n kotialue (Munkkiniemi), Marko N.:n keikat ti 8.12. (vain 9.00–12.30 Pitäjänmäellä), Ville E.:n keikat ke 9.12. (ei yhtään) ja keikkojen määrä (analyysissä 956).
   - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/seed/reference.py`, `backend/app/seed/scenario.py` ja `backend/app/seed/generator.py`. Testit: ei uusia. `npm run check` exit 0 (69 passed). Käsin: Sari T.:n kotialue on Munkkiniemi, Marko N.:lla ti 8.12. on vain Koti Pitkänen 9.00 (210 min, Pitäjänmäki), Ville E.:llä ke 9.12. ei keikkoja, ja ti 8.12. iltapäivällä keikka on kaikilla muilla paitsi Markolla. Asiakkaita on 170 ja keikkoja 956.
 
-- [ ] **T2 – Matka-aika-arvio** · AC: AC-1, AC-2 · Koko: S
+- [x] **T2 – Matka-aika-arvio** · AC: AC-1, AC-2 · Koko: S
   - Sisältö: `Point`, `haversine_km`, `minutes_for_distance` (pyöristys kuuteen desimaaliin ennen `ceil`-kutsua), `TravelEstimator` (Protocol) ja `DemoTravelEstimator`.
   - Testit ensin: `test_ac1_minutes_for_distance` (myös tasaraja 20 × 35 / 78 km → 25), `test_ac1_haversine_one_degree_latitude`, `test_ac1_demo_estimator_seed_areas` ja `test_ac2_same_point_is_parking_only`.
   - Tiedostot: `backend/app/domain/travel.py`, `backend/tests/test_travel.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_travel.py` ja `npm run check` menevät läpi.
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/travel.py` (uusi) ja `backend/tests/test_travel.py` (uusi). Testit: `test_ac1_minutes_for_distance` (5 parametria), `test_ac1_haversine_one_degree_latitude`, `test_ac1_demo_estimator_seed_areas` (3 parametria, myös Munkkiniemi → Pitäjänmäki 15) ja `test_ac2_same_point_is_parking_only`, yhteensä 10 passed. `npm run check` exit 0 (79 passed).
 
 - [ ] **T3 – Syöte- ja tulosmallit, konfiguraatio, apusäännöt ja muotoilut** · AC: AC-5 (`is_absent_on`), AC-15 (`count_recent_visits`), AC-22 (`door_confirmation_required`) · Koko: M
   - Sisältö:
