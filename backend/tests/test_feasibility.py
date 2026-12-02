@@ -209,6 +209,7 @@ def test_ac11_work_hours_limit_boundary(other_duration: int, expected: list[Excl
     assert _codes(_reasons(job, day_jobs=(other,))) == expected
 
 
+@pytest.mark.parametrize("origin", ["home", "previous"])
 @pytest.mark.parametrize(
     ("travel", "expected"),
     [
@@ -216,10 +217,19 @@ def test_ac11_work_hours_limit_boundary(other_duration: int, expected: list[Excl
         (46, [ExclusionCode.TRAVEL]),
     ],
 )
-def test_ac12_travel_limit_boundary(travel: int, expected: list[ExclusionCode]) -> None:
-    estimator = FixedTravelEstimator({(HOME, SITE): travel})
+def test_ac12_travel_limit_boundary(
+    origin: str, travel: int, expected: list[ExclusionCode]
+) -> None:
+    if origin == "home":
+        job, day_jobs = target_job(), ()
+        estimator = FixedTravelEstimator({(HOME, SITE): travel})
+    else:
+        # Previous job 8.00-9.00 + 30 min break: on time for 12.00 whatever the travel.
+        job = target_job(start_time=time(12, 0), duration_min=120)
+        day_jobs = (day_job(1, location=OTHER, start_time=time(8, 0), duration_min=60),)
+        estimator = FixedTravelEstimator({(OTHER, SITE): travel})
 
-    assert _codes(_reasons(target_job(), estimator=estimator)) == expected
+    assert _codes(_reasons(job, day_jobs=day_jobs, estimator=estimator)) == expected
 
 
 def test_ac12_limit_applies_to_route_via_office() -> None:

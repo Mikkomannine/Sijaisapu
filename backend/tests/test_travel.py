@@ -13,9 +13,11 @@ from app.seed.reference import AREAS
 from tests.domain_builders import (
     HOME,
     OFFICE,
+    OTHER,
     SITE,
     FixedTravelEstimator,
     cleaner,
+    day_job,
     selection_input,
     site,
     target_job,
@@ -66,12 +68,21 @@ def test_ac2_same_point_is_parking_only() -> None:
     assert DemoTravelEstimator().minutes(point, point) == 5
 
 
-def test_ac3_key_office_route_goes_via_office() -> None:
-    job = target_job(site=site(access_type=AccessType.KEY_OFFICE))
-    estimator = FixedTravelEstimator({(HOME, OFFICE): 10, (OFFICE, SITE): 20, (HOME, SITE): 15})
+@pytest.mark.parametrize("from_previous_job", [False, True])
+def test_ac3_key_office_route_goes_via_office(from_previous_job: bool) -> None:
+    job = target_job(start_time=time(12, 0), site=site(access_type=AccessType.KEY_OFFICE))
+    # Previous job 8.00-9.00 at OTHER, or no earlier job and the route starts from home.
+    day = (day_job(1, location=OTHER, start_time=time(8, 0), duration_min=60),)
+    origin = OTHER if from_previous_job else HOME
+    estimator = FixedTravelEstimator(
+        {(origin, OFFICE): 10, (OFFICE, SITE): 20, (origin, SITE): 15}, default=99
+    )
 
-    insertion = plan_insertion(job, cleaner(), (), OFFICE, estimator, DEFAULT_CONFIG)
+    insertion = plan_insertion(
+        job, cleaner(), day if from_previous_job else (), OFFICE, estimator, DEFAULT_CONFIG
+    )
 
+    assert insertion.origin == origin
     assert insertion.travel_min == 30
     assert insertion.direct_min == 15
 
