@@ -15,8 +15,8 @@ from dataclasses import dataclass
 from datetime import date, time, timedelta
 
 from app.config import DEMO_DATE
-from app.domain.enums import AccessType
-from app.models import Base, Cleaner, Customer
+from app.domain.enums import AccessType, JobStatus
+from app.models import Base, Cleaner, Customer, Job
 from app.seed import scenario
 from app.seed.reference import (
     AREAS,
@@ -33,6 +33,8 @@ SEED = 20261208
 # Visit history covers 8 weeks before the demo day; planned jobs run to the end of next week.
 HISTORY_START = DEMO_DATE - timedelta(weeks=8)  # Tue 13.10.2026
 PLAN_END = date(2026, 12, 18)
+# Monday of week 0. History weeks are 0-7, week 8 is the demo week and week 9 the next one.
+WEEK_ZERO_MONDAY = date(2026, 10, 12)
 
 WORKDAY_START = time(8, 0)
 WORKDAY_END = time(17, 0)
@@ -221,9 +223,52 @@ def _build_customer_plans(rng: random.Random) -> list[CustomerPlan]:
     return plans
 
 
+def _week_index(day: date) -> int:
+    monday = day - timedelta(days=day.weekday())
+    return (monday - WEEK_ZERO_MONDAY).days // 7
+
+
+def _is_visit_week(plan: CustomerPlan, week: int) -> bool:
+    if plan.visits_per_month == 4:
+        return True
+    return week % (4 // plan.visits_per_month) == plan.phase
+
+
+def _workdays() -> list[date]:
+    days = (HISTORY_START + timedelta(days=n) for n in range((PLAN_END - HISTORY_START).days + 1))
+    return [day for day in days if day.weekday() < 5]
+
+
+def _build_jobs(plans: list[CustomerPlan]) -> list[Job]:
+    jobs = []
+    for day in _workdays():
+        week = _week_index(day)
+        for plan in plans:
+            if plan.weekday != day.weekday() or not _is_visit_week(plan, week):
+                continue
+            jobs.append(
+                Job(
+                    customer_id=plan.customer.id,
+                    date=day,
+                    start_time=plan.start_time,
+                    duration_min=plan.duration_min,
+                    assigned_cleaner_id=plan.cleaner_id,
+                    original_cleaner_id=plan.cleaner_id,
+                    status=JobStatus.DONE if day < DEMO_DATE else JobStatus.SCHEDULED,
+                    door_confirmed_at=None,
+                    version=1,
+                )
+            )
+    jobs.sort(key=lambda j: (j.date, j.assigned_cleaner_id, j.start_time, j.customer_id))
+    for job_id, job in enumerate(jobs, start=1):
+        job.id = job_id
+    return jobs
+
+
 def build_seed_data() -> list[Base]:
-    """Cleaners and customers in id order. Jobs are added in later tasks of spec 001."""
+    """Cleaners, customers and jobs, each in id order."""
     rng = random.Random(SEED)
     cleaners = _build_cleaners()
     plans = _build_customer_plans(rng)
-    return [*cleaners, *(plan.customer for plan in plans)]
+    jobs = _build_jobs(plans)
+    return [*cleaners, *(plan.customer for plan in plans), *jobs]

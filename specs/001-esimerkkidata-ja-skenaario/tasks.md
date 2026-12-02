@@ -56,7 +56,7 @@ Huomioita:
   - Tarkistus: `uv run --directory backend pytest tests/test_seed.py` menee läpi, ja `npm run test` ja `npm run lint` menevät läpi.
   - Toteutettu 2026-12-02: muutetut `backend/app/seed/scenario.py`, `backend/app/seed/generator.py` ja `backend/tests/test_seed.py`. Testit `test_ac5_customers_cover_all_municipalities`, `test_ac5_customer_fields_are_filled`, `test_ac6_seed_has_variety` (9 tapausta) ja `test_scenario_customers_have_fixed_attributes` (4 tapausta): `test_seed.py` 21 passed. `npm run check`: 50 passed.
 
-- [ ] **T4 – Keikat** · AC: AC-7, AC-8, AC-9 (Lauran myöhemmät keikat) · Koko: M
+- [x] **T4 – Keikat** · AC: AC-7, AC-8, AC-9 (Lauran myöhemmät keikat) · Koko: M
   - Sisältö:
     - keikkapäivät arkipäivinä väliltä ti 13.10.–pe 18.12.2026 kiertomallin ja vaiheen mukaan (viikkoindeksi ma 12.10. alkaen)
     - tila `DONE` ennen 8.12. ja `SCHEDULED` siitä alkaen
@@ -66,6 +66,7 @@ Huomioita:
   - Testit ensin: `test_ac7_jobs_only_on_weekdays`, `test_ac7_status_by_date`, `test_ac7_no_overlap_and_within_workday`, `test_ac7_scheduled_jobs_belong_to_regular_cleaner`, `test_ac7_no_pets_cleaner_never_in_pet_home`, `test_ac7_key_holder_is_regular_cleaner`, `test_ac7_average_jobs_per_workday_in_plan_period`, `test_ac8_laura_has_exactly_four_scenario_jobs` ja `test_ac9_laura_has_jobs_after_wednesday_and_next_week`
   - Tiedostot: `backend/app/seed/generator.py`, `backend/tests/test_seed.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_seed.py` menee läpi, ja `npm run test` ja `npm run lint` menevät läpi.
+  - Toteutettu 2026-12-02: muutetut `backend/app/seed/generator.py` ja `backend/tests/test_seed.py`. Tehtävän yhdeksän testiä: `test_seed.py` 30 passed. `npm run check`: 59 passed. Keikkoja 955 (`DONE` 780, `SCHEDULED` 175), suunnittelujakson keskiarvo 1,62 keikkaa siivoojaa ja työpäivää kohden.
 
 - [ ] **T5 – Sarin käynnit ja historian sijaiskäynnit** · AC: AC-9 (Sari), AC-7 (uudelleen) · Koko: M
   - Sisältö:

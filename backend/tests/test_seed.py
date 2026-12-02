@@ -1,16 +1,18 @@
 """Spec 001: data model and seed data."""
 
 import re
-from datetime import date, datetime, time
+from collections import defaultdict
+from datetime import date, datetime, time, timedelta
 
 import pytest
 from sqlalchemy import inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import DEMO_DATE
 from app.db.session import make_engine, make_session_factory
-from app.domain.enums import AccessType
-from app.models import Absence, Base, Cleaner, Customer
+from app.domain.enums import AccessType, JobStatus
+from app.models import Absence, Base, Cleaner, Customer, Job
 from app.seed import scenario
 from app.seed.loader import recreate_schema, reset_demo_data
 from app.seed.reference import AREAS, CLEANERS, MUNICIPALITIES
@@ -190,3 +192,142 @@ def test_scenario_customers_have_fixed_attributes(
     assert customer.pets is None
     expected_key_holder = laura.id if access_type == AccessType.KEY_WITH_CLEANER else None
     assert customer.key_holder_id == expected_key_holder
+
+
+def _jobs(session: Session) -> list[Job]:
+    return list(session.scalars(select(Job).order_by(Job.id)))
+
+
+def _end(job: Job) -> time:
+    start = datetime.combine(job.date, job.start_time)
+    return (start + timedelta(minutes=job.duration_min)).time()
+
+
+def test_ac7_jobs_only_on_weekdays(seeded_session: Session) -> None:
+    jobs = _jobs(seeded_session)
+
+    assert jobs
+    assert all(job.date.weekday() < 5 for job in jobs)
+
+
+def test_ac7_status_by_date(seeded_session: Session) -> None:
+    jobs = _jobs(seeded_session)
+
+    assert [j.id for j in jobs] == list(range(1, len(jobs) + 1))
+    assert min(j.date for j in jobs) == date(2026, 10, 13)
+    assert max(j.date for j in jobs) <= date(2026, 12, 18)
+    for job in jobs:
+        expected = JobStatus.DONE if job.date < DEMO_DATE else JobStatus.SCHEDULED
+        assert job.status == expected, (job.id, job.date, job.status)
+
+
+def test_ac7_no_overlap_and_within_workday(seeded_session: Session) -> None:
+    cleaners = {c.id: c for c in _cleaners(seeded_session)}
+    by_cleaner_day: dict[tuple[int | None, date], list[Job]] = defaultdict(list)
+    for job in _jobs(seeded_session):
+        by_cleaner_day[(job.assigned_cleaner_id, job.date)].append(job)
+
+    assert by_cleaner_day
+    for (cleaner_id, day), day_jobs in by_cleaner_day.items():
+        assert cleaner_id is not None
+        cleaner = cleaners[cleaner_id]
+        day_jobs.sort(key=lambda j: j.start_time)
+        for job in day_jobs:
+            assert cleaner.workday_start <= job.start_time, (cleaner.name, day)
+            assert _end(job) <= cleaner.workday_end, (cleaner.name, day)
+        for earlier, later in zip(day_jobs, day_jobs[1:], strict=False):
+            assert _end(earlier) <= later.start_time, (cleaner.name, day)
+
+
+def test_ac7_scheduled_jobs_belong_to_regular_cleaner(seeded_session: Session) -> None:
+    customers = {c.id: c for c in _customers(seeded_session)}
+    scheduled = [j for j in _jobs(seeded_session) if j.status == JobStatus.SCHEDULED]
+
+    assert scheduled
+    for job in scheduled:
+        regular = customers[job.customer_id].regular_cleaner_id
+        assert job.assigned_cleaner_id == regular, job.id
+        assert job.original_cleaner_id == regular, job.id
+
+
+def test_ac7_no_pets_cleaner_never_in_pet_home(seeded_session: Session) -> None:
+    no_pets = {c.id for c in _cleaners(seeded_session) if c.no_pets}
+    pet_homes = {c.id: c for c in _customers(seeded_session) if c.pets}
+
+    assert no_pets and pet_homes
+    assert all(c.regular_cleaner_id not in no_pets for c in pet_homes.values())
+    for job in _jobs(seeded_session):
+        if job.customer_id in pet_homes:
+            assert job.assigned_cleaner_id not in no_pets, job.id
+
+
+def test_ac7_key_holder_is_regular_cleaner(seeded_session: Session) -> None:
+    customers = _customers(seeded_session)
+
+    assert any(c.access_type == AccessType.KEY_WITH_CLEANER for c in customers)
+    for customer in customers:
+        if customer.access_type == AccessType.KEY_WITH_CLEANER:
+            assert customer.key_holder_id == customer.regular_cleaner_id, customer.id
+        else:
+            assert customer.key_holder_id is None, customer.id
+
+
+def test_ac7_average_jobs_per_workday_in_plan_period(seeded_session: Session) -> None:
+    plan_end = date(2026, 12, 18)
+    workdays = [
+        DEMO_DATE + timedelta(days=n)
+        for n in range((plan_end - DEMO_DATE).days + 1)
+        if (DEMO_DATE + timedelta(days=n)).weekday() < 5
+    ]
+    jobs = [j for j in _jobs(seeded_session) if DEMO_DATE <= j.date <= plan_end]
+
+    average = len(jobs) / (len(_cleaners(seeded_session)) * len(workdays))
+
+    assert len(workdays) == 9
+    assert 1.5 <= average <= 2.5, average
+
+
+def _laura(session: Session) -> Cleaner:
+    return _by_name(session, Cleaner, scenario.LAURA_NAME)
+
+
+def test_ac8_laura_has_exactly_four_scenario_jobs(seeded_session: Session) -> None:
+    laura = _laura(seeded_session)
+    customers = {c.id: c for c in _customers(seeded_session)}
+    tuesday, wednesday = DEMO_DATE, DEMO_DATE + timedelta(days=1)
+    jobs = [
+        j
+        for j in _jobs(seeded_session)
+        if j.assigned_cleaner_id == laura.id and j.date in (tuesday, wednesday)
+    ]
+
+    actual = [
+        (
+            j.date,
+            j.start_time,
+            customers[j.customer_id].area,
+            customers[j.customer_id].municipality,
+            customers[j.customer_id].access_type,
+        )
+        for j in sorted(jobs, key=lambda j: (j.date, j.start_time))
+    ]
+    assert actual == [
+        (tuesday, time(9, 0), "Lauttasaari", "Helsinki", AccessType.KEY_OFFICE),
+        (tuesday, time(12, 30), "Leppävaara", "Espoo", AccessType.CUSTOMER_OPENS),
+        (wednesday, time(9, 0), "Kerava", "Kerava", AccessType.KEY_WITH_CLEANER),
+        (wednesday, time(13, 0), "Rajamäki", "Nurmijärvi", AccessType.KEY_OFFICE),
+    ]
+    for job in jobs:
+        customer = customers[job.customer_id]
+        assert customer.regular_cleaner_id == laura.id
+        assert job.status == JobStatus.SCHEDULED
+        if customer.access_type == AccessType.KEY_WITH_CLEANER:
+            assert customer.key_holder_id == laura.id
+
+
+def test_ac9_laura_has_jobs_after_wednesday_and_next_week(seeded_session: Session) -> None:
+    laura = _laura(seeded_session)
+    dates = {j.date for j in _jobs(seeded_session) if j.assigned_cleaner_id == laura.id}
+
+    assert any(date(2026, 12, 10) <= d <= date(2026, 12, 11) for d in dates)
+    assert any(date(2026, 12, 14) <= d <= date(2026, 12, 18) for d in dates)
