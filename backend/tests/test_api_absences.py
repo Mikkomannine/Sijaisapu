@@ -15,6 +15,8 @@ from tests.helpers import snapshot
 MONDAY = date(2026, 12, 7)
 TUESDAY = date(2026, 12, 8)  # demo date
 WEDNESDAY = date(2026, 12, 9)
+THURSDAY = date(2026, 12, 10)
+FRIDAY = date(2026, 12, 11)
 SATURDAY = date(2026, 12, 12)
 SUNDAY = date(2026, 12, 13)
 
@@ -272,3 +274,58 @@ def test_ac8_absence_without_jobs_is_recorded(client: TestClient) -> None:
     with _session(client) as session:
         row = session.get(Absence, body["absence"]["id"])
     assert (row.cleaner_id, row.start_date, row.end_date) == (laura_id, SATURDAY, SUNDAY)
+
+
+def test_ac7_overlapping_absence_rejected(client: TestClient) -> None:
+    laura_id = _cleaner_id(client, scenario.LAURA_NAME)
+    assert _post(client, laura_id, TUESDAY, WEDNESDAY).status_code == 201
+    before = _snapshot(client)
+
+    response = _post(client, laura_id, WEDNESDAY, THURSDAY)
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "code": "ABSENCE_OVERLAP",
+        "detail": "Siivoojalla Laura K. on jo poissaolo ti 8.12.2026–ke 9.12.2026.",
+    }
+    assert _snapshot(client) == before
+
+
+def test_ac7_consecutive_absences_allowed(client: TestClient) -> None:
+    laura_id = _cleaner_id(client, scenario.LAURA_NAME)
+    assert _post(client, laura_id, TUESDAY, WEDNESDAY).status_code == 201
+
+    response = _post(client, laura_id, THURSDAY, FRIDAY)
+
+    assert response.status_code == 201
+    with _session(client) as session:
+        periods = session.execute(
+            select(Absence.start_date, Absence.end_date)
+            .where(Absence.cleaner_id == laura_id)
+            .order_by(Absence.id)
+        ).all()
+    assert [tuple(p) for p in periods] == [(TUESDAY, WEDNESDAY), (THURSDAY, FRIDAY)]
+
+
+def test_ac7_other_cleaners_absence_does_not_overlap(client: TestClient) -> None:
+    laura_id = _cleaner_id(client, scenario.LAURA_NAME)
+    sari_id = _cleaner_id(client, scenario.SARI_NAME)
+    assert _post(client, laura_id, TUESDAY, WEDNESDAY).status_code == 201
+
+    assert _post(client, sari_id, TUESDAY, WEDNESDAY).status_code == 201
+
+
+def test_ac10_same_absence_twice_second_rejected(client: TestClient) -> None:
+    laura_id = _cleaner_id(client, scenario.LAURA_NAME)
+    first = _post(client, laura_id, TUESDAY, WEDNESDAY)
+    assert first.status_code == 201
+    assert first.json()["affected_count"] == 4
+    before = _snapshot(client)
+
+    second = _post(client, laura_id, TUESDAY, WEDNESDAY)
+
+    assert second.status_code == 409
+    assert second.json()["code"] == "ABSENCE_OVERLAP"
+    after = _snapshot(client)
+    assert after["job"] == before["job"]
+    assert after == before

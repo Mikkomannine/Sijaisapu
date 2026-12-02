@@ -462,6 +462,15 @@ export interface operations {
                     "application/json": components["schemas"]["AbsenceCreatedResponse"];
                 };
             };
+            /** @description The cleaner already has an overlapping absence */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceErrorResponse"];
+                };
+            };
             /** @description Invalid dates, unknown or inactive cleaner. A malformed request (wrong type, unknown field) gets FastAPI's validation error with a list detail instead. */
             422: {
                 headers: {

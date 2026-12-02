@@ -87,7 +87,8 @@ Huomioita:
   - Tiedostot: `backend/app/services/views.py`, `backend/app/services/absences.py` (uusi), `backend/app/schemas/absences.py` (uusi), `backend/app/api/absences.py` (uusi), `backend/app/api/__init__.py`, generoidut tyypit, `backend/tests/test_api_absences.py` (uusi)
   - Tarkistus: `uv run --directory backend pytest tests/test_api_absences.py` ja `npm run check` menevät läpi.
 
-- [ ] **T5 – Päällekkäisen poissaolon esto** · AC: AC-7, AC-10 · Koko: S
+- [x] **T5 – Päällekkäisen poissaolon esto** · AC: AC-7, AC-10 · Koko: S
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/services/absences.py`, `backend/app/api/absences.py`, generoidut `frontend/openapi.json` ja `frontend/src/api/schema.d.ts` sekä `backend/tests/test_api_absences.py`. Testit: `test_ac7_overlapping_absence_rejected`, `test_ac7_consecutive_absences_allowed`, `test_ac10_same_absence_twice_second_rejected` ja lisäksi `test_ac7_other_cleaners_absence_does_not_overlap`. `test_api_absences.py` 16 passed. `npm run check` exit 0 (268 passed).
   - Sisältö:
     - `plan_absence` tarkistaa siivoojan olemassa olevat poissaolot `periods_overlap`-funktiolla (ensimmäinen päällekkäinen `id`-järjestyksessä) ja nostaa virheen `ABSENCE_OVERLAP`, jonka viestissä on `format_date_range_fi`
     - rajapinta palauttaa 409:n

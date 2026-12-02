@@ -9,9 +9,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import DEFAULT_ACTOR, DEMO_DATE
-from app.domain.absences import AFFECTED_STATUSES, AbsenceErrorCode, validate_absence_dates
+from app.domain.absences import (
+    AFFECTED_STATUSES,
+    AbsenceErrorCode,
+    periods_overlap,
+    validate_absence_dates,
+)
 from app.domain.enums import JobStatus
-from app.domain.texts import format_date_fi
+from app.domain.texts import format_date_fi, format_date_range_fi
 from app.models import Absence, Cleaner, Job
 from app.schemas.absences import AbsenceRequest
 from app.services.schedule import _job_views
@@ -55,6 +60,19 @@ def plan_absence(
         raise AbsenceError(
             AbsenceErrorCode.CLEANER_INACTIVE, f"Siivooja {cleaner.name} ei ole aktiivinen."
         )
+
+    existing = session.scalars(
+        select(Absence).where(Absence.cleaner_id == cleaner.id).order_by(Absence.id)
+    )
+    for absence in existing:
+        if periods_overlap(
+            absence.start_date, absence.end_date, request.start_date, request.end_date
+        ):
+            period = format_date_range_fi(absence.start_date, absence.end_date)
+            raise AbsenceError(
+                AbsenceErrorCode.ABSENCE_OVERLAP,
+                f"Siivoojalla {cleaner.name} on jo poissaolo {period}.",
+            )
 
     affected = _job_views(
         session,

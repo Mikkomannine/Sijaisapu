@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.domain.absences import AbsenceErrorCode
 from app.schemas.absences import AbsenceCreatedResponse, AbsenceErrorResponse, AbsenceRequest
 from app.services.absences import AbsenceError, record_absence
 
@@ -13,8 +14,10 @@ router = APIRouter(prefix="/absences", tags=["absences"])
 
 
 def _error_response(error: AbsenceError) -> JSONResponse:
+    # A clash with existing data is a conflict; other broken rules are invalid requests (P-024).
+    status = 409 if error.code == AbsenceErrorCode.ABSENCE_OVERLAP else 422
     body = AbsenceErrorResponse(code=error.code, detail=error.message)
-    return JSONResponse(status_code=422, content=body.model_dump(mode="json"))
+    return JSONResponse(status_code=status, content=body.model_dump(mode="json"))
 
 
 @router.post(
@@ -29,6 +32,10 @@ def _error_response(error: AbsenceError) -> JSONResponse:
                 "(wrong type, unknown field) gets FastAPI's validation error with a list "
                 "detail instead."
             ),
+        },
+        409: {
+            "model": AbsenceErrorResponse,
+            "description": "The cleaner already has an overlapping absence",
         },
     },
 )

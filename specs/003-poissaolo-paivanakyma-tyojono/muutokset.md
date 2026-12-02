@@ -13,4 +13,4 @@
 
 **Suositus:** vaihtoehto 1. Frontend käsittelee molemmat muodot jo designin mukaan, eikä demon laajuus vaadi tarkempaa skeemaa.
 
-**Päätös:** (kehittäjä)
+**Päätös:** vaihtoehto 1, ennallaan (kehittäjän päätös 2026-12-02, M-1).
