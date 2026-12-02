@@ -16,7 +16,8 @@
       "Bash(npm run build *)",
       "Bash(npm run types *)",
       "Bash(npm run check *)",
-      "Bash(npx tsc *)"
+      "Bash(npx tsc *)",
+      "Bash(docker *)"
     ],
     "ask": [
       "Bash(git commit *)",
@@ -31,8 +32,7 @@
       "Bash(pip install *)",
       "Bash(uv add *)",
       "Bash(uv pip *)",
-      "Bash(rm *)",
-      "Bash(docker *)"
+      "Bash(rm *)"
     ],
     "deny": [
       "Bash(git push *)",
