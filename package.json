@@ -13,6 +13,9 @@
     "test": "uv run --directory backend pytest",
     "lint": "uv run --directory backend ruff check . && uv run --directory backend ruff format --check . && npm run lint -w frontend",
     "typecheck": "npm run typecheck -w frontend",
+    "types": "node scripts/types.mjs",
+    "types:check": "node scripts/types.mjs --check",
+    "check": "npm run lint && npm run typecheck && npm run types:check && npm run test",
     "build": "npm run build -w frontend"
   },
   "devDependencies": {

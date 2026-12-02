@@ -66,7 +66,7 @@ Huomioita:
     - Käsin: kun `App.tsx` muuttuu, sivu päivittyy.
   - Toteutettu 2026-12-02: kaikki listatut tiedostot. Pohjana `create-vite@9` (`react-ts`), josta poistettiin esimerkkisisältö. TypeScript lukittu versioon ~5.9.3, ja oxlint korvattu ESLintillä (P-017). Tarkistukset: `npm run lint` OK (ESLint 10, ja stdin-koe osoitti sääntöjen toimivan), `npm run typecheck` OK, `npm run build` OK ja `npm run test` 15 passed. Käsin: Vite (5173) palauttaa sivun, jossa `lang="fi"` ja React-refresh ovat käytössä, ja `/api/meta` palauttaa 200 proxyn kautta. `npm run dev` (concurrently) ja HMR selaimessa jäivät kehittäjän tarkistettaviksi.
 
-- [ ] **T5 – API-tyyppiputki ja `npm run check`** · AC: AC-5, AC-6 · Koko: M
+- [x] **T5 – API-tyyppiputki ja `npm run check`** · AC: AC-5, AC-6 · Koko: M
   - Sisältö:
     - `export_openapi.py` (deterministinen, LF, loppurivinvaihto)
     - `scripts/types.mjs` (`types` ja `--check`, CRLF-normalisointi, suomenkieliset viestit)
@@ -78,6 +78,10 @@ Huomioita:
   - Tarkistus: `npm run check` menee läpi.
     - Käsin (AC-5): lisätään väliaikaisesti kenttä `MetaResponse`:een → `npm run check` epäonnistuu viestillä "API-tyypit ovat vanhentuneet" → `npm run types` → `npm run check` menee läpi → kenttä poistetaan ja tyypit generoidaan uudelleen.
     - Käsin (AC-6): rikotaan väliaikaisesti ruff-sääntö → `npm run check` palauttaa exit-koodin ≠ 0.
+  - Toteutettu 2026-12-02: kaikki listatut tiedostot. Testit: 16 passed. `npm run check` exit 0 (ruff, ESLint, tsc, types:check ja pytest). Käsin:
+    - Ennen ensimmäistä generointia `types:check` palautti exit 1 ja ilmoituksen "API-tyypit ovat vanhentuneet" molemmista tiedostoista.
+    - AC-5: väliaikainen kenttä `probe_field` → `check` exit 1 viestillä "API-tyypit ovat vanhentuneet" → `npm run types` → `types:check` ilmoitti "ajan tasalla". `check` kaatui silti AC-4:n testiin, koska kenttä muuttaa `/api/meta`-vastausta, kuten pitääkin. Kenttä poistettiin ja tyypit generoitiin uudelleen.
+    - AC-6: väliaikainen `import sys` (F401) → `check` exit 1. Muutos palautettiin, ja `backend/app`-hakemistossa ei ole diffiä.
 
 - [ ] **T6 – Etusivu: banneri ja palvelimen tila** · AC: AC-2 (UI), AC-4 (frontend), AC-7, E2 · Koko: M
   - Sisältö:
