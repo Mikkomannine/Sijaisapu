@@ -78,10 +78,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/absences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Absence
+         * @description Records the absence and moves the cleaner's jobs in the period to NEEDS_ACTION.
+         */
+        post: operations["create_absence_api_absences_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AbsenceCreatedResponse
+         * @description Jobs are already in NEEDS_ACTION with their version incremented.
+         */
+        AbsenceCreatedResponse: {
+            /** Cleaner Id */
+            cleaner_id: number;
+            /** Cleaner Name */
+            cleaner_name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Affected Count */
+            affected_count: number;
+            /** Affected Jobs */
+            affected_jobs: components["schemas"]["JobSummary"][];
+            absence: components["schemas"]["AbsenceOut"];
+        };
+        /**
+         * AbsenceErrorCode
+         * @enum {string}
+         */
+        AbsenceErrorCode: "ABSENCE_END_REQUIRED" | "ABSENCE_END_BEFORE_START" | "ABSENCE_START_IN_PAST" | "CLEANER_NOT_FOUND" | "CLEANER_INACTIVE" | "ABSENCE_OVERLAP";
+        /**
+         * AbsenceErrorResponse
+         * @description Business rule error (P-024). `detail` is Finnish and shown to the user as is.
+         */
+        AbsenceErrorResponse: {
+            code: components["schemas"]["AbsenceErrorCode"];
+            /** Detail */
+            detail: string;
+        };
+        /** AbsenceOut */
+        AbsenceOut: {
+            /** Id */
+            id: number;
+            /** Cleaner Id */
+            cleaner_id: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** Recorded By */
+            recorded_by: string;
+        };
+        /**
+         * AbsenceRequest
+         * @description Only dates are recorded, never a reason (P-009): unknown fields are rejected.
+         */
+        AbsenceRequest: {
+            /** Cleaner Id */
+            cleaner_id: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * @description Required: a missing end date is rejected with ABSENCE_END_REQUIRED. Optional in the schema only so that the error is a coded one; open-ended absences come in spec 009.
+             */
+            end_date?: string | null;
+        };
         /**
          * AccessType
          * @enum {string}
@@ -338,6 +436,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_absence_api_absences_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbsenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceCreatedResponse"];
+                };
+            };
+            /** @description Invalid dates, unknown or inactive cleaner. A malformed request (wrong type, unknown field) gets FastAPI's validation error with a list detail instead. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceErrorResponse"];
                 };
             };
         };

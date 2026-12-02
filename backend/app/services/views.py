@@ -4,6 +4,7 @@ import datetime as dt
 from dataclasses import dataclass
 
 from app.domain.enums import AccessType, JobStatus
+from app.models import Absence
 
 
 @dataclass(frozen=True)
@@ -40,3 +41,25 @@ class DayView:
     previous_date: dt.date | None
     next_date: dt.date | None
     cleaners: tuple[DayCleanerView, ...]
+
+
+@dataclass(frozen=True)
+class AbsenceImpact:
+    """Jobs an absence would move to NEEDS_ACTION. Preview and recording share it (AC-11)."""
+
+    cleaner_id: int
+    cleaner_name: str
+    start_date: dt.date
+    end_date: dt.date
+    affected_jobs: tuple[JobView, ...]
+
+    @property
+    def affected_count(self) -> int:
+        return len(self.affected_jobs)
+
+
+@dataclass(frozen=True)
+class RecordedAbsence(AbsenceImpact):
+    """Saved absence and its jobs after the change (status NEEDS_ACTION, version + 1)."""
+
+    absence: Absence

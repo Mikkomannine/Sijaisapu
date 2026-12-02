@@ -64,7 +64,8 @@ Huomioita:
   - Tiedostot: `backend/app/services/views.py` (uusi), `backend/app/services/schedule.py` (uusi), `backend/app/schemas/jobs.py` (uusi), `backend/app/api/schedule.py` (uusi), `backend/app/api/__init__.py`, `frontend/openapi.json` ja `frontend/src/api/schema.d.ts` (generoitu), `backend/tests/test_api_day.py` (uusi)
   - Tarkistus: `uv run --directory backend pytest tests/test_api_day.py` ja `npm run check` menevät läpi. `/docs` näyttää uuden reitin.
 
-- [ ] **T4 – Poissaolon kirjaus `POST /api/absences`** · AC: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-8 · Koko: M
+- [x] **T4 – Poissaolon kirjaus `POST /api/absences`** · AC: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-8 · Koko: M
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/services/views.py`, `backend/app/services/absences.py`, `backend/app/schemas/absences.py` ja `backend/app/api/absences.py` (uusia lukuun ottamatta `views.py`:tä), `backend/app/api/__init__.py`, generoidut `frontend/openapi.json` ja `frontend/src/api/schema.d.ts` sekä `backend/tests/test_api_absences.py` (uusi). Testit: tehtävän yhdeksän testiä (`test_ac5_invalid_dates_rejected` 3 ja `test_ac6_unknown_or_inactive_cleaner_rejected` 2 parametria), `test_api_absences.py` 12 passed. `npm run check` exit 0 (264 passed). Muutosehdotus M-1 (422-vastauksen kaksi muotoa OpenAPI-skeemassa) odottaa kehittäjän päätöstä.
   - Sisältö:
     - `AbsenceImpact` ja `RecordedAbsence` (`services/views.py`)
     - `AbsenceError`
