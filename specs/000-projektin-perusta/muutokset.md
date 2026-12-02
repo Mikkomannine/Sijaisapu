@@ -21,3 +21,23 @@ Python 3.12 kaikkialla (paikallisesti, CI:ssä, Dockerissa ja Renderissä), ja y
 **Ehdotus:** designin kaksi mainintaa (`httpx`) päivitetään muotoon `httpx2`. Hyväksytyn designin muuttaa kehittäjä.
 
 **Päätös:** Hyväksytty. Designin maininnat `httpx` → `httpx2` (kehittäjän päätös 2026-12-02, M-2).
+
+## M-3 Renderin `autoDeploy` on vanhentunut (T9, 2026-12-02)
+
+**Havainto:** hyväksytyssä designissa (Logiikka → Render) ja tehtävässä T9 `render.yaml`:iin tulee `autoDeploy: true`. Renderin Blueprint-specin (https://render.com/docs/blueprint-spec) mukaan kenttä on vanhentunut: "This field replaces the deprecated `autoDeploy` field. If you include both, `autoDeployTrigger` takes precedence." Uuden kentän `autoDeployTrigger` arvot ovat:
+- `commit`: julkaisee jokaisesta commitista. Vastaa vanhaa asetusta `autoDeploy: true`.
+- `checksPass`: julkaisee vain, jos haaran CI-tarkistukset menevät läpi.
+- `off`: automaattinen julkaisu ei ole käytössä.
+
+Uusi palvelu käyttää oletuksena arvoa `commit`. Render hyväksyy vanhan kentän yhä.
+
+**Vaihtoehdot:**
+1. **`autoDeployTrigger: commit`** (suositus). Käytös on sama kuin designissa, mutta kenttä ei ole vanhentunut. Specin oletus "Render ei odota CI:n tulosta" säilyy.
+2. **`autoDeployTrigger: checksPass`**. Render julkaisee vain vihreän CI:n jälkeen. Tämä ratkaisisi specin avoimen kysymyksen "Render ja CI" ilman deploy hookia. Specin oletus ja designin riski "Render julkaisee odottamatta CI:tä" muuttuisivat.
+3. **`autoDeploy: true`** designin mukaisesti. Toimii, mutta kenttä on vanhentunut.
+
+**Lisähuomio:** Renderin dokumentaatio ei mainitse, rajoittaako ilmaisversio terveystarkistuksia (`healthCheckPath`). Ilmaisversion rajoituslistassa niitä ei kuitenkaan mainita. Asia selviää ensimmäisessä julkaisussa.
+
+**Vaikutus:** muuttuu yksi rivi designissa (Logiikka → Render) ja tehtävässä T9. Vaihtoehdossa 2 muuttuvat myös specin oletus ja avoin kysymys. Hyväksymiskriteeri AC-10 ("main-haaraan pushataan → Render julkaisee automaattisesti") pysyy samana kaikissa vaihtoehdoissa. Vaihtoehdossa 2 julkaisu vain odottaa vihreää CI:tä.
+
+**Päätös:** kehittäjä valitsi vaihtoehdon 1, `autoDeployTrigger: commit` (2026-12-02, vastaus T9:n toteutuksessa). `render.yaml` on toteutettu tämän mukaan. Designin ja tehtävän T9 rivin `autoDeploy: true` päivittää kehittäjä.

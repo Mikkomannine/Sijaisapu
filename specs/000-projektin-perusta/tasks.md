@@ -136,12 +136,18 @@ Huomioita:
 
     GitHub-repo, push ja CI:n punainen ajo jäivät kehittäjälle.
 
-- [ ] **T9 – Render-julkaisu** · AC: AC-10 · Koko: S
+- [x] **T9 – Render-julkaisu** · AC: AC-10 · Koko: S
   - Sisältö: `render.yaml` (`type: web`, `runtime: docker`, `plan: free`, `region: frankfurt`, `branch: main`, `autoDeploy: true`, `healthCheckPath: /api/health`, `PORT=8000`).
   - Tiedostot: `render.yaml`
   - Tarkistus: kehittäjä luo palvelun Renderissä (New → Blueprint) ja pushaa main-haaraan.
     - Julkaistun osoitteen `/api/health` palauttaa 200.
     - Etusivu näyttää bannerin ja tilan.
+  - Toteutettu 2026-12-02: `render.yaml` (palvelu `sijaisapu`). `autoDeploy: true` on korvattu kentällä `autoDeployTrigger: commit` (M-3, kehittäjän valinta). Tarkistukset:
+    - `uvx check-jsonschema` Renderin skeemaa (`render.com/schema/render.yaml.json`) vasten OK. Virheelliset arvot (`autoDeployTrigger: always`, `region: helsinki`) hylätään.
+    - `npm run check` exit 0 (16 passed).
+    - T8:n CI-ajo GitHubissa on vihreä (`gh run list`).
+
+    Palvelun luonti Renderissä ja julkaistun osoitteen tarkistus jäivät kehittäjälle.
 
 - [ ] **T10 – README ja CLAUDE.md:n komennot** · AC: AC-11 · Koko: S
   - Sisältö:

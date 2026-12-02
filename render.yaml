@@ -1,0 +1,14 @@
+# Render Blueprint (decision P-016). Create the service in Render: New → Blueprint.
+services:
+  - type: web
+    name: sijaisapu
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    # Deploy every commit to main without waiting for CI (spec 000, change M-3).
+    autoDeployTrigger: commit
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "8000"
