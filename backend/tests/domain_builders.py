@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from datetime import date, time
 
 from app.domain.enums import AccessType, JobStatus
+from app.domain.feasibility import Insertion
 from app.domain.selection_models import (
     AbsencePeriod,
     CleanerInfo,
@@ -137,4 +138,30 @@ def selection_input(
         past_visits=past_visits,
         absences=absences,
         office=office,
+    )
+
+
+def insertion(
+    *,
+    origin: Point = HOME,
+    direct_min: int = 10,
+    travel_min: int | None = None,
+    start_min: int = 9 * 60,
+    lateness_min: int = 0,
+    end_min: int | None = None,
+    booked_min: int = 0,
+    next: DayJob | None = None,
+    next_travel_min: int | None = None,
+) -> Insertion:
+    """An insertion given directly, for scoring tests. Travel defaults to the direct route."""
+    return Insertion(
+        origin=origin,
+        direct_min=direct_min,
+        travel_min=travel_min if travel_min is not None else direct_min,
+        start_min=start_min,
+        lateness_min=lateness_min,
+        end_min=end_min if end_min is not None else start_min + 150,
+        booked_min=booked_min,
+        next=next,
+        next_travel_min=next_travel_min,
     )

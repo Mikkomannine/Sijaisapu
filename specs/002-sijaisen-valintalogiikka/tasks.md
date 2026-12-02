@@ -63,11 +63,12 @@ Huomioita:
   - Tarkistus: `uv run --directory backend pytest tests/test_feasibility.py` ja `npm run check` menevät läpi.
   - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/feasibility.py` ja `backend/tests/test_feasibility.py`. `domain_builders.py` ei muuttunut. Testit: kaikki 12 tehtävälistan testiä, ja rajatapaukset on parametrisoitu. `test_feasibility.py` 31 passed. `npm run check` exit 0 (124 passed).
 
-- [ ] **T6 – Pisteytys ja perustelut** · AC: AC-15, AC-16, AC-17, AC-18, AC-19 · Koko: M
+- [x] **T6 – Pisteytys ja perustelut** · AC: AC-15, AC-16, AC-17, AC-18, AC-19 · Koko: M
   - Sisältö: `score_factors` (viisi tekijää kiinteässä järjestyksessä, `round(x, 2)` ja negatiivinen arvo nostetaan nollaan) ja perustelutekstit designin mukaan, myös "Avain: nouto toimistolta +N min".
   - Testit ensin: `test_ac15_familiarity_points`, `test_ac16_travel_points` (myös E5: 60 min → 0), `test_ac17_punctuality_points_and_reason`, `test_ac18_key_points_by_access_type` (myös `KEY_OFFICE`-perustelu "+15 min" AC-3:n esimerkillä) ja `test_ac19_workload_points`.
   - Tiedostot: `backend/app/domain/scoring.py`, `backend/tests/test_scoring.py`, `backend/tests/domain_builders.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_scoring.py` ja `npm run check` menevät läpi.
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/app/domain/scoring.py` (uusi), `backend/tests/test_scoring.py` ja `backend/tests/domain_builders.py` (rakentaja `insertion()`). Testit: `test_ac15_familiarity_points`, `test_ac16_travel_points` (myös E5), `test_ac17_punctuality_points_and_reason`, `test_ac18_key_points_by_access_type` ja `test_ac19_workload_points`. Lisäksi erilliset `test_ac15_factors_have_fixed_order_labels_and_maximums` ja `test_ac18_key_office_reason_tells_extra_time` (AC-3:n esimerkki `plan_insertion`-funktion kautta, "+15 min"). `test_scoring.py` 32 passed. `npm run check` exit 0 (143 passed).
 
 - [ ] **T7 – Ehdokkaiden kokoaminen ja järjestys** · AC: AC-4, AC-5, AC-20, AC-21, AC-22, AC-23 · Koko: M
   - Sisältö: `rank_candidates`:
