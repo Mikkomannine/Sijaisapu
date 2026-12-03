@@ -1,4 +1,4 @@
-import type { AccessType, JobStatus } from './api/hooks'
+import type { AccessType, JobStatus, RecipientType } from './api/hooks'
 
 // "Vaatii toimenpiteen" and "Sijainen vahvistettu" come from the plan; the rest are defaults.
 export const STATUS_LABELS: Record<JobStatus, string> = {
@@ -34,4 +34,9 @@ export const ACCESS_TYPE_LABELS: Record<AccessType, string> = {
   KEY_OFFICE: 'Avain toimistolla',
   KEY_WITH_CLEANER: 'Avain siivoojalla',
   KEYBOX: 'Avainboksi',
+}
+
+export const RECIPIENT_TYPE_LABELS: Record<RecipientType, string> = {
+  CUSTOMER: 'Asiakas',
+  CLEANER: 'Siivooja',
 }

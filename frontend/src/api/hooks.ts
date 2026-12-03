@@ -77,3 +77,89 @@ export function useRecordAbsence() {
     onSuccess: () => queryClient.invalidateQueries(),
   })
 }
+
+// Spec 004: substitute suggestions, assignment, messages and logs.
+
+export type RecipientType = Schemas['RecipientType']
+export type JobErrorCode = Schemas['JobErrorCode']
+export type ScoreFactorOut = Schemas['ScoreFactorOut']
+export type CandidateOut = Schemas['CandidateOut']
+export type ExclusionOut = Schemas['ExclusionOut']
+export type CandidatesResponse = Schemas['CandidatesResponse']
+export type AssignRequest = Schemas['AssignRequest']
+export type DoorQuestionRequest = Schemas['DoorQuestionRequest']
+export type JobDetail = Schemas['JobDetail']
+export type MessageDraftOut = Schemas['MessageDraftOut']
+export type JobMessagesResponse = Schemas['JobMessagesResponse']
+export type MessagesSentResponse = Schemas['MessagesSentResponse']
+export type NotificationOut = Schemas['NotificationOut']
+export type AuditEventOut = Schemas['AuditEventOut']
+
+function jobPath(jobId: number, rest: string): string {
+  return `/api/jobs/${jobId}/${rest}`
+}
+
+// Candidates and exclusions of a job. Always refetched when the panel opens (AC-25).
+export function useCandidates(jobId: number) {
+  return useQuery({
+    queryKey: ['candidates', jobId],
+    queryFn: () => getJson<CandidatesResponse>(jobPath(jobId, 'candidates')),
+    refetchOnMount: 'always',
+  })
+}
+
+// Confirms a substitute. Every query is refetched on success and on error too: a 409 means
+// the data on screen is stale (AC-29).
+export function useAssignSubstitute(jobId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (request: AssignRequest) =>
+      postJson<JobDetail>(jobPath(jobId, 'assign'), request),
+    onSettled: () => queryClient.invalidateQueries(),
+  })
+}
+
+// Sends the door question (P2) to the customer through the demo channel.
+export function useSendDoorQuestion(jobId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (request: DoorQuestionRequest) =>
+      postJson<MessagesSentResponse>(jobPath(jobId, 'door-question'), request),
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
+}
+
+// Message drafts of a reassigned job. Rule errors (409) are answers, so they are not retried.
+export function useJobMessages(jobId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ['job-messages', jobId],
+    queryFn: () => getJson<JobMessagesResponse>(jobPath(jobId, 'messages')),
+    enabled,
+    retry: false,
+  })
+}
+
+// Sends the drafts of a reassigned job.
+export function useSendJobMessages(jobId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => postJson<MessagesSentResponse>(jobPath(jobId, 'messages')),
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
+}
+
+// Sent messages, newest first.
+export function useNotifications() {
+  return useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => getJson<NotificationOut[]>('/api/notifications'),
+  })
+}
+
+// Audit events, newest first.
+export function useEvents() {
+  return useQuery({
+    queryKey: ['events'],
+    queryFn: () => getJson<AuditEventOut[]>('/api/events'),
+  })
+}

@@ -232,7 +232,11 @@ Huomioita:
 
 ### Frontend
 
-- [ ] **T11 – Frontendin perusosat: hookit, muotoilu ja tekstit** · AC: edellytys AC-25–AC-30 · Koko: S
+- [x] **T11 – Frontendin perusosat: hookit, muotoilu ja tekstit** · AC: edellytys AC-25–AC-30 · Koko: S
+  - *Toteutettu 2026-12-03.* Tiedostot: `frontend/src/api/hooks.ts`, `frontend/src/format.ts`, `frontend/src/labels.ts`.
+  - Hookit: `useCandidates` (`refetchOnMount: 'always'`), `useAssignSubstitute` (`onSettled` → `invalidateQueries()`), `useSendDoorQuestion`, `useJobMessages(jobId, enabled)` (`retry: false`), `useSendJobMessages`, `useNotifications` ja `useEvents`. Lisäksi 14 tyyppialiasta generoidusta skeemasta.
+  - Kertaluonteinen Node-kokeilu (scratchpad, aikavyöhykkeenä `TZ=America/New_York`): 7/7 OK. `formatPoints(70.875)` → "71", `formatTimestamp("2026-12-02T05:42:10Z")` → "2.12.2026 klo 7.42", lisäksi kesäaika ("1.7.2026 klo 12.05") ja vuodenvaihde ("1.1.2027 klo 0.30").
+  - Tulokset: `npm run check` exit 0 (lint, tsc, types:check ja 389 passed). Näkyvä käytös ei muuttunut.
   - Sisältö:
     - `api/hooks.ts`: tyypit generoidusta skeemasta sekä `useCandidates` (`refetchOnMount: 'always'`), `useAssignSubstitute` (`invalidateQueries()` onnistuessa ja virheessä), `useSendDoorQuestion`, `useJobMessages` (`retry: false`), `useSendJobMessages`, `useNotifications` ja `useEvents`
     - `format.ts`: `formatPoints` ja `formatTimestamp` (Helsingin aika, `formatToParts`)

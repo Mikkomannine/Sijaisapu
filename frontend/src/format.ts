@@ -62,3 +62,28 @@ export function formatAffectedSummary(jobs: { date: string }[]): string {
   const days = [...new Set(jobs.map((job) => job.date))].map(formatShortDay)
   return `${jobCount(jobs.length)}: ${joinFinnish(days)}`
 }
+
+// Points rounded for display (70.875 → "71"). Exact values stay in the API.
+export function formatPoints(points: number): string {
+  return String(Math.round(points))
+}
+
+const timestampFormat = new Intl.DateTimeFormat('fi-FI', {
+  timeZone: 'Europe/Helsinki',
+  day: 'numeric',
+  month: 'numeric',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+// Formats an API timestamp ("2026-12-02T05:42:10Z") as "2.12.2026 klo 7.42" in Helsinki time.
+// Built from parts so that the result does not depend on the locale's separators.
+export function formatTimestamp(iso: string): string {
+  const parts: Record<string, string> = {}
+  for (const part of timestampFormat.formatToParts(new Date(iso))) {
+    parts[part.type] = part.value
+  }
+  return `${parts.day}.${parts.month}.${parts.year} klo ${Number(parts.hour)}.${parts.minute}`
+}
