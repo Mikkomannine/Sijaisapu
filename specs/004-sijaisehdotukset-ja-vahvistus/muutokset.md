@@ -60,4 +60,4 @@ Specin 001 AC-1 (loki on tyhjä käynnistyksen jälkeen) ei muutu, koska käynni
 
 **Vaikutus:** vain designin tarkistuslista. Toteutus ja kriteerit eivät muutu. T13:ssa molemmat kohdat tarkistettiin ehdotetulla tavalla.
 
-**Päätös:** (kehittäjä)
+**Päätös:** Hyväksytty. Tarkistuslistan kohdat 1 ja 2 päivitetään (kehittäjän päätös 2026-12-03, M-5).
