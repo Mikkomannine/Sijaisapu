@@ -278,7 +278,18 @@ Huomioita:
   - Tiedostot: `frontend/src/components/WorkQueue.tsx`, `frontend/src/App.tsx`, `frontend/src/components/CandidateCard.tsx` (uusi), `frontend/src/components/SubstitutePanel.tsx` (uusi)
   - Tarkistus: `npm run check` menee läpi. Käsin `npm run dev`: tarkistuslistan kohdat 1 ja 5 sekä kohta 7 paneelin osalta ("Keikka ei ole työjonossa.").
 
-- [ ] **T14 – Sijaisen valinta ja vahvistus paneelissa (P2 ja P3)** · AC: AC-27, AC-28, AC-29 (vahvistus) · Koko: M
+- [x] **T14 – Sijaisen valinta ja vahvistus paneelissa (P2 ja P3)** · AC: AC-27, AC-28, AC-29 (vahvistus) · Koko: M
+  - *Toteutettu 2026-12-03.* Tiedostot: `frontend/src/components/CandidateCard.tsx` ja `frontend/src/components/SubstitutePanel.tsx`.
+  - Valittu ehdokas johdetaan tuoreesta datasta, joten valinta poistuu, kun valittu ei ole enää sopivien joukossa. Vahvistusvirhe näkyy silloinkin. `useAssignSubstitute` on paneelissa, jotta vihreä ilmoitus säilyy `REASSIGNED`-tilaan siirryttäessä.
+  - `useSingleFlight` (ref-lukko) vahvistukselle ja kysymykselle. Ensimmäisessä käsitarkistuksessa tuplaklikkaus tuotti kaksi `JOB_ASSIGNED`-tapahtumaa, koska TanStack Query päivittää `isPending`-tilan vasta notify-kierroksella ja backend hyväksyi molemmat rinnakkaiset pyynnöt (designin riski, korjaus specissä 007). Korjauksen jälkeen tapahtumia tuli yksi.
+  - P3-tekstissä pistettä ei toisteta, kun nimi päättyy pisteeseen ("Laura K.." → "Laura K.").
+  - Käsitarkistus (`npm run dev` ja Claude in Chrome):
+    - Kohta 2 ilman viestejä: Sari vahvistettu, ilmoitus "Sari T. vahvistettu sijaiseksi.", laskuri 3 ja Saarela vihreänä Sarin rivillä.
+    - Kohta 3: Marko 13.15 ja keltainen merkintä, kysymysluonnos, Vahvista poissa käytöstä ennen ruutua, "Lähetä kysymys" → "Kysymys lähetetty viestilokiin.", "Lähetä uudelleen" ja "Viestiloki (1)". Ruudun jälkeen vahvistus, ja Leppävaara 13.15–16.15 Markon rivillä.
+    - Kohta 4: Kerava, punainen varoitus Lauran nimellä ja Vahvista poissa käytöstä.
+    - Kohta 6: tuplaklikkaus → yksi `JOB_ASSIGNED` (korjauksen jälkeen).
+    - `CANDIDATE_NOT_AVAILABLE`: Sarin poissaolo curlilla paneelin ollessa auki → "Sari T. ei enää sovi keikalle: Poissa.", Sari karsituissa ja valinta poistunut.
+  - Tulokset: `npm run check` exit 0 (lint, tsc, types:check ja 389 passed).
   - Sisältö:
     - `CandidateCard.tsx`: painike "Valitse" tai "Valittu" ja valitun korostus
     - `SubstitutePanel.tsx`: valinta (ei oletusta), toimintoalue:

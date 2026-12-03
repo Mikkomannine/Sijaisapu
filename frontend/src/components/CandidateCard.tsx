@@ -2,11 +2,24 @@ import type { CandidateOut } from '../api/hooks'
 import { formatClock, formatPoints } from '../format'
 
 // One suitable candidate: total points as a bar, estimated start, the reasons behind each
-// factor and the markers for door confirmation and key.
-export function CandidateCard({ candidate }: { candidate: CandidateOut }) {
+// factor and the markers for door confirmation and key. Nothing is selected by default:
+// the supervisor decides (P-006).
+export function CandidateCard({
+  candidate,
+  selected,
+  onSelect,
+}: {
+  candidate: CandidateOut
+  selected: boolean
+  onSelect: () => void
+}) {
   const width = Math.min(100, Math.max(0, candidate.total))
   return (
-    <article className="space-y-2 rounded-md border border-slate-200 p-3 text-sm">
+    <article
+      className={`space-y-2 rounded-md border p-3 text-sm ${
+        selected ? 'border-slate-800 bg-slate-50 ring-1 ring-slate-800' : 'border-slate-200'
+      }`}
+    >
       <div className="flex items-baseline justify-between gap-2">
         <h4 className="font-semibold text-slate-900">{candidate.name}</h4>
         <span className="font-medium text-slate-800">{formatPoints(candidate.total)} p</span>
@@ -44,6 +57,18 @@ export function CandidateCard({ candidate }: { candidate: CandidateOut }) {
           )}
         </div>
       )}
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-pressed={selected}
+        className={`rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${
+          selected
+            ? 'bg-slate-800 text-white'
+            : 'border border-slate-300 text-slate-800 hover:bg-slate-100'
+        }`}
+      >
+        {selected ? 'Valittu' : 'Valitse'}
+      </button>
     </article>
   )
 }
