@@ -667,3 +667,65 @@ def test_ac25_reschedule_and_cancel_reset_messages_sent(client: TestClient, acti
     assert response.status_code == 200, response.text
     assert response.json()["messages_sent_at"] is None
     assert client.post(f"/api/jobs/{job_id}/messages").status_code == 201
+
+
+# Scenario P1 from the start (AC-27).
+
+
+def _queue_customers(client: TestClient) -> list[str]:
+    return [j["customer_name"] for j in client.get("/api/queue").json()]
+
+
+def _laura_jobs(client: TestClient, day: date) -> dict[str, str]:
+    """Laura's jobs of the day as {customer name: status}."""
+    cleaners = client.get("/api/day", params={"date": day.isoformat()}).json()["cleaners"]
+    laura = next(c for c in cleaners if c["name"] == scenario.LAURA_NAME)
+    return {j["customer_name"]: j["status"] for j in laura["jobs"]}
+
+
+def _p1_end_to_end(client: TestClient, action: str) -> int:
+    """Records Laura's absence, then reschedules or cancels Nurmijärvi and sends its messages."""
+    record_laura_absence(client)
+    job_id = _nurmijarvi(client)
+    if action == "reschedule":
+        response = _reschedule(client, job_id, _request(_first_option(client, job_id)))
+    else:
+        response = _cancel(client, job_id)
+    assert response.status_code == 200, response.text
+    sent = client.post(f"/api/jobs/{job_id}/messages")
+    assert sent.status_code == 201, sent.text
+    return job_id
+
+
+def _assert_p1_logs(client: TestClient, job_id: int, action: str) -> None:
+    notifications = client.get("/api/notifications").json()
+    assert [(n["job_id"], n["recipient_type"]) for n in notifications] == [(job_id, "CUSTOMER")]
+    events = [e["action"] for e in client.get("/api/events").json()]
+    assert events == ["MESSAGES_SENT", action, "ABSENCE_RECORDED"]
+
+
+def test_ac27_nurmijarvi_reschedule_end_to_end(client: TestClient) -> None:
+    job_id = _p1_end_to_end(client, "reschedule")
+
+    assert _queue_customers(client) == [
+        scenario.LAUTTASAARI_CUSTOMER_NAME,
+        scenario.LEPPAVAARA_CUSTOMER_NAME,
+        scenario.KERAVA_CUSTOMER_NAME,
+    ]
+    thursday = _laura_jobs(client, THURSDAY)
+    assert thursday[scenario.NURMIJARVI_CUSTOMER_NAME] == "RESCHEDULED"
+    assert scenario.NURMIJARVI_CUSTOMER_NAME not in _laura_jobs(client, WEDNESDAY)
+    _assert_p1_logs(client, job_id, "JOB_RESCHEDULED")
+
+
+def test_ac27_nurmijarvi_cancel_end_to_end(client: TestClient) -> None:
+    job_id = _p1_end_to_end(client, "cancel")
+
+    assert _queue_customers(client) == [
+        scenario.LAUTTASAARI_CUSTOMER_NAME,
+        scenario.LEPPAVAARA_CUSTOMER_NAME,
+        scenario.KERAVA_CUSTOMER_NAME,
+    ]
+    wednesday = _laura_jobs(client, WEDNESDAY)
+    assert wednesday[scenario.NURMIJARVI_CUSTOMER_NAME] == "CANCELLED_COMPANY"
+    _assert_p1_logs(client, job_id, "JOB_CANCELLED")

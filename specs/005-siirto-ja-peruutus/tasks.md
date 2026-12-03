@@ -156,7 +156,8 @@ Huomioita:
   - Tiedostot: `backend/app/domain/assignment.py`, `backend/app/services/messages.py`, `backend/app/services/assignment.py`, `backend/app/api/jobs.py`, generoidut tyypit, `backend/tests/test_api_reschedule.py`, `backend/tests/test_api_messages.py`, `backend/tests/test_assignment_rules.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_api_reschedule.py tests/test_api_messages.py tests/test_assignment_rules.py` ja `npm run check` menevät läpi.
 
-- [ ] **T12 – Skenaario P1 alusta loppuun (siirto ja peruutus)** · AC: AC-27 · Koko: S
+- [x] **T12 – Skenaario P1 alusta loppuun (siirto ja peruutus)** · AC: AC-27 · Koko: S
+  - *Toteutettu 2026-12-03.* Tiedostot: `backend/tests/test_api_reschedule.py`. Tuotantokoodi ei muuttunut. Testit: `test_ac27_nurmijarvi_reschedule_end_to_end` (jono [Saarela, Lehtimäki, Keränen], to 10.12. Lauran rivillä Nurminen `RESCHEDULED`, ke 9.12. Lauran rivillä ei Nurmista, viestilokissa yksi asiakasviesti, tapahtumat [MESSAGES_SENT, JOB_RESCHEDULED, ABSENCE_RECORDED]) ja `test_ac27_nurmijarvi_cancel_end_to_end` (sama jono, ke 9.12. Lauran rivillä `CANCELLED_COMPANY`, yksi asiakasviesti, tapahtumat [MESSAGES_SENT, JOB_CANCELLED, ABSENCE_RECORDED]). Kulku vain API:n kautta. Testit menivät läpi heti (tehtävän poikkeus). 41 passed (`test_api_reschedule.py`). `npm run check` exit 0 (486 passed).
   - Testit (`test_api_reschedule.py`): `test_ac27_nurmijarvi_reschedule_end_to_end` (jono [Saarela, Lehtimäki, Keränen], to 10.12. Lauran rivillä `RESCHEDULED`, ke 9.12. ei Nurmista, 1 viesti asiakkaalle, tapahtumat [MESSAGES_SENT, JOB_RESCHEDULED, ABSENCE_RECORDED]) ja `test_ac27_nurmijarvi_cancel_end_to_end` (ke 9.12. tilassa `CANCELLED_COMPANY`, tapahtumat [MESSAGES_SENT, JOB_CANCELLED, ABSENCE_RECORDED]).
   - Tuotantokoodi ei muutu, ellei testi paljasta virhettä. Korjaus tehdään designin rajoissa.
   - Tiedostot: `backend/tests/test_api_reschedule.py`

@@ -18,7 +18,7 @@ Ominaisuudet toteutetaan tässä järjestyksessä. Jokainen ominaisuus kulkee SD
 | 002 | Sijaisen valintalogiikka: karsinta, pisteytys, matka-aika | Must | 5 | Valmis |
 | 003 | Poissaolon kirjaus, päivänäkymä ja työjono | Must | 3 (1–3), 7, 8 | Valmis |
 | 004 | Sijaisehdotukset ja vahvistus, viestit, tapahtumaloki, oven avauksen varmistus (P2) | Must | 3 (4–8), 4, 7, 8 | Valmis |
-| 005 | Siirto ja peruutus, kun sijaista ei ole (P1) | Must | 4, 7 | Toteutuksessa (11/14) |
+| 005 | Siirto ja peruutus, kun sijaista ei ole (P1) | Must | 4, 7 | Toteutuksessa (12/14) |
 | 006 | Avainpoikkeus (P3) | Should | 4, 6 | Ei aloitettu |
 | 007 | Rinnakkaiset muutokset (P4) | Should | 4, 7 | Ei aloitettu |
 | 008 | Viimeistely: e2e-testi, README, KUVAUS.md, lopputarkistus julkaistusta versiosta | Must | 11, 13 | Ei aloitettu |
