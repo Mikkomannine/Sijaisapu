@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.domain.enums import JobStatus
+from app.domain.texts import format_duration
 from app.models import Cleaner, Job
 from app.seed import scenario
 from tests.helpers import (
@@ -420,6 +421,52 @@ def test_ac13_assigned_job_counts_in_substitute_day(client: TestClient) -> None:
     after = client.get(f"/api/jobs/{helper_id}/candidates").json()
     assert scenario.SARI_NAME not in _names(after["candidates"])
     assert scenario.SARI_NAME in _names(after["excluded"])
+
+
+def _sari_workload(client: TestClient, job_id: int) -> dict:
+    candidates = client.get(f"/api/jobs/{job_id}/candidates").json()["candidates"]
+    sari = next(c for c in candidates if c["name"] == scenario.SARI_NAME)
+    return next(f for f in sari["factors"] if f["key"] == "WORKLOAD")
+
+
+def test_ac13_assigned_job_adds_to_substitute_workload(client: TestClient) -> None:
+    record_laura_absence(client)
+    lauttasaari_id = _lauttasaari(client)
+    laura_id = cleaner_by_name(client, scenario.LAURA_NAME)
+    sari_id = cleaner_by_name(client, scenario.SARI_NAME)
+    # An early job at the same home that Sari can do both before and after the assignment:
+    # her day starts earlier, and the job ends before Lauttasaari at 9.00.
+    with app_session(client) as session:
+        sari = session.get(Cleaner, sari_id)
+        sari.workday_start = time(6, 0)
+        max_work_minutes = sari.max_work_minutes
+        lauttasaari = session.get(Job, lauttasaari_id)
+        duration = lauttasaari.duration_min
+        early = Job(
+            customer_id=lauttasaari.customer_id,
+            date=TUESDAY,
+            start_time=time(7, 0),
+            duration_min=60,
+            assigned_cleaner_id=laura_id,
+            original_cleaner_id=laura_id,
+            status=JobStatus.NEEDS_ACTION,
+            version=1,
+        )
+        session.add(early)
+        session.commit()
+        early_id = early.id
+
+    before = _sari_workload(client, early_id)
+    assert before["reason"] == "Päivällä jo 2 h 30 min keikkoja"
+
+    assert _assign(client, lauttasaari_id, sari_id).status_code == 200
+
+    after = _sari_workload(client, early_id)
+    booked = 150 + duration
+    assert after["reason"] == f"Päivällä jo {format_duration(booked)} keikkoja"
+    assert before["points"] - after["points"] == pytest.approx(
+        after["max_points"] * duration / max_work_minutes, abs=0.01
+    )
 
 
 def test_ac14_leppavaara_after_sari_needs_door_confirmation(client: TestClient) -> None:
