@@ -301,7 +301,17 @@ Huomioita:
   - Tiedostot: `frontend/src/components/CandidateCard.tsx`, `frontend/src/components/SubstitutePanel.tsx`
   - Tarkistus: `npm run check` menee läpi. Käsin `npm run dev`: tarkistuslistan kohdat 2 (ilman viestejä), 3, 4 ja 6. `CANDIDATE_NOT_AVAILABLE`-virhe kokeillaan kirjaamalla valitulle siivoojalle poissaolo toisessa välilehdessä ennen vahvistusta.
 
-- [ ] **T15 – Viestiluonnokset ja lähetys paneelissa** · AC: AC-29 (viestit), AC-30 · Koko: S
+- [x] **T15 – Viestiluonnokset ja lähetys paneelissa** · AC: AC-29 (viestit), AC-30 · Koko: S
+  - *Toteutettu 2026-12-03.* Tiedostot: `frontend/src/components/JobMessages.tsx` (uusi), `frontend/src/components/SubstitutePanel.tsx` ja `frontend/src/api/hooks.ts` (kehittäjän luvalla: `useSingleFlight` siirrettiin sinne, jotta `JobMessages` voi käyttää sitä ilman kehäriippuvuutta, P-029).
+  - Lähetyksen vastauksen `sent_at` otetaan käyttöön heti, joten "Lähetä viestit" ei palaa käyttöön uudelleenhaun ajaksi. Vahvista pysyy samasta syystä poissa käytöstä onnistuneen vahvistuksen jälkeen.
+  - Käsitarkistus (`npm run dev` ja Claude in Chrome), koko lista nollatusta demosta, nollaus ja poissaolo käyttöliittymän kautta:
+    - Kohta 1 (M-5:n ehdottamalla tavalla): Lauttasaari, Sari ainoana sopivana. Lopuksi Olli S.:n poissaolo ja Koti Vainio: kolme parasta ja "Näytä kaikki sopivat (4)".
+    - Kohta 2: vahvistus, luonnokset "Asiakkaalle: Koti Saarela" ja "Sijaiselle: Sari T.", tuplaklikattu "Lähetä viestit" → "Viestit lähetetty viestilokiin." ja "Viestit lähetetty 3.12.2026 klo 8.32", ei virhettä. Viestiloki (2) ja tapahtumaloki (4).
+    - Kohdat 3 ja 6: Marko, kysymys → viestiloki (3), ruutu ja tuplaklikattu Vahvista → yksi vahvistus (tapahtumaloki 6), ja Leppävaara 13.15–16.15 Markon rivillä.
+    - Kohta 4: Kerava, varoitus "Avain on poissa olevalla siivoojalla Laura K. …" ja Vahvista poissa käytöstä.
+    - Kohta 5: Nurmijärvi, "Sopivaa sijaista ei löytynyt." ja karsitut (11) auki.
+    - Kohta 7: nollaus paneelin ollessa auki → "Keikka ei ole työjonossa.", Viestiloki (0) "Ei lähetettyjä viestejä." ja Tapahtumaloki (1).
+  - Tulokset: `npm run check` exit 0 (lint, tsc, types:check ja 389 passed).
   - Sisältö:
     - `JobMessages.tsx`: laatikot "Asiakkaalle: …" ja "Sijaiselle: …" (`whitespace-pre-line`, ei muokattava), "Lähetä viestit" / "Lähetetään…", ilmoitus "Viestit lähetetty viestilokiin.", "Viestit lähetetty {aika}" ja virhe `detail`-viestinä
     - `SubstitutePanel.tsx`: `JobMessages` `REASSIGNED`-tilassa.

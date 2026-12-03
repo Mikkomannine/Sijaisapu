@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRef } from 'react'
 import { getJson, postJson } from './client'
 import type { components } from './schema'
 
@@ -162,4 +163,18 @@ export function useEvents() {
     queryKey: ['events'],
     queryFn: () => getJson<AuditEventOut[]>('/api/events'),
   })
+}
+
+// Runs one request at a time. TanStack Query reports `isPending` only after its notify tick,
+// so a fast double click could send a second request before the button is disabled (E4, P-029).
+// The ref blocks it at once; `done` releases the lock when the request settles.
+export function useSingleFlight() {
+  const inFlight = useRef(false)
+  return (start: (done: () => void) => void) => {
+    if (inFlight.current) return
+    inFlight.current = true
+    start(() => {
+      inFlight.current = false
+    })
+  }
 }

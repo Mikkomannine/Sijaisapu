@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { ApiError } from '../api/client'
 import {
   type CandidateOut,
@@ -8,10 +8,12 @@ import {
   useAssignSubstitute,
   useCandidates,
   useSendDoorQuestion,
+  useSingleFlight,
 } from '../api/hooks'
 import { formatClock, formatShortDay } from '../format'
 import { ACCESS_TYPE_LABELS, STATUS_COLORS, STATUS_LABELS } from '../labels'
 import { CandidateCard } from './CandidateCard'
+import { JobMessages } from './JobMessages'
 
 // Candidates shown before "Näytä kaikki sopivat (n)" (AC-25).
 const TOP_COUNT = 3
@@ -19,20 +21,6 @@ const TOP_COUNT = 3
 // The server's Finnish `detail` when there is one, otherwise a general message.
 function errorText(error: unknown, fallback: string): string {
   return error instanceof ApiError && error.detail ? error.detail : fallback
-}
-
-// Runs one request at a time. TanStack Query reports `isPending` only after its notify tick,
-// so a fast double click could send a second request before the button is disabled (E4).
-// The ref blocks it at once; `done` releases the lock when the request settles.
-function useSingleFlight() {
-  const inFlight = useRef(false)
-  return (start: (done: () => void) => void) => {
-    if (inFlight.current) return
-    inFlight.current = true
-    start(() => {
-      inFlight.current = false
-    })
-  }
 }
 
 // Ends a sentence with a period unless it already ends with one ("Laura K." → no "..").
@@ -125,7 +113,9 @@ function SelectedActions({
 }) {
   const doorRequired = candidate.door_confirmation_required
   const keyMissing = !candidate.key_available
-  const canConfirm = !keyMissing && (!doorRequired || doorConfirmed) && !assign.isPending
+  // Stays disabled after success until the refetch switches the panel to REASSIGNED.
+  const canConfirm =
+    !keyMissing && (!doorRequired || doorConfirmed) && !assign.isPending && !assign.isSuccess
 
   return (
     <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
@@ -333,14 +323,18 @@ export function SubstitutePanel({ jobId, onClose }: { jobId: number; onClose: ()
     if (job.status === 'NEEDS_ACTION') {
       content = <Suggestions jobId={jobId} data={candidates.data} assign={assign} />
     } else if (job.status === 'REASSIGNED') {
-      // The message drafts are added below the notice in T15.
-      content = assign.isSuccess && (
-        <p
-          role="status"
-          className="rounded-md border border-green-300 bg-green-50 p-3 text-sm font-medium text-green-900"
-        >
-          {assign.data.assigned_cleaner_name} vahvistettu sijaiseksi.
-        </p>
+      content = (
+        <div className="space-y-3">
+          {assign.isSuccess && (
+            <p
+              role="status"
+              className="rounded-md border border-green-300 bg-green-50 p-3 text-sm font-medium text-green-900"
+            >
+              {assign.data.assigned_cleaner_name} vahvistettu sijaiseksi.
+            </p>
+          )}
+          <JobMessages jobId={jobId} />
+        </div>
       )
     } else {
       // Other statuses, e.g. after a reset: the back button at the top leads out.
