@@ -889,7 +889,9 @@
           "JOB_ASSIGNED",
           "MESSAGES_SENT",
           "DOOR_QUESTION_SENT",
-          "DEMO_RESET"
+          "DEMO_RESET",
+          "JOB_RESCHEDULED",
+          "JOB_CANCELLED"
         ],
         "title": "AuditAction"
       },

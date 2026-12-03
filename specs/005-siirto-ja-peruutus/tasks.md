@@ -95,7 +95,8 @@ Huomioita:
   - Tiedostot: `backend/app/domain/rescheduling.py`, `backend/tests/test_rescheduling.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_rescheduling.py` ja `npm run check` menevät läpi.
 
-- [ ] **T7 – Siirron ja peruutuksen viestit ja tapahtumat (domain)** · AC: AC-21, AC-22, AC-26 (yksikkö) · Koko: S
+- [x] **T7 – Siirron ja peruutuksen viestit ja tapahtumat (domain)** · AC: AC-21, AC-22, AC-26 (yksikkö) · Koko: S
+  - *Toteutettu 2026-12-03.* Tiedostot: `backend/app/domain/messages.py` (`VisitInfo.original_date`, `rescheduled_customer_message`, `cancelled_customer_message`, apufunktiot `_end_sentence` ja `_date_and_time`), `backend/app/domain/events.py` (`JOB_RESCHEDULED`, `JOB_CANCELLED`, `_rescheduled`, `_cancelled`), `backend/tests/test_messages.py` ja `backend/tests/test_events.py`. Lisäksi kehittäjän luvalla generoidut `frontend/openapi.json` ja `frontend/src/api/schema.d.ts` (`npm run types`), koska `AuditAction` on tapahtumalokin API-skeemassa ja `types:check` kaatui. Muutos on vain enumin kaksi arvoa. Testit: `test_rescheduled_customer_message_regular`, `test_rescheduled_customer_message_substitute` (2 tapausta, myös ilman `original_*`-kenttiä), `test_rescheduled_customer_message_name_ending` (3 tapausta), `test_cancelled_customer_message`, `test_describe_event` (+2: `rescheduled`, `cancelled`, vuosi päivissä designin mukaan) ja `test_audit_actions`. Testit kaatuivat ensin puuttuviin funktioihin ja toimintoihin. 38 passed (`test_messages.py`, `test_events.py`). `npm run check` exit 0 (445 passed).
   - Sisältö:
     - `domain/messages.py`: `VisitInfo.original_date` (oletus `None`), `rescheduled_customer_message(visit, cleaner_name, is_regular)` ja `cancelled_customer_message(visit)` designin teksteillä. Ei poissaolon syytä, ei toistettua pistettä nimen lopussa.
     - `domain/events.py`: `AuditAction.JOB_RESCHEDULED` ja `JOB_CANCELLED` sekä kuvaukset designin taulukon mukaan.

@@ -1,4 +1,4 @@
-"""Audit event actions and their Finnish descriptions (spec 004, P-026).
+"""Audit event actions and their Finnish descriptions (specs 004 and 005, P-026).
 
 The description is built when the log is read, from the event details alone. Names are stored
 in the details when the event happens, so no database lookups are needed.
@@ -24,6 +24,8 @@ class AuditAction(StrEnum):
     MESSAGES_SENT = "MESSAGES_SENT"
     DOOR_QUESTION_SENT = "DOOR_QUESTION_SENT"
     DEMO_RESET = "DEMO_RESET"
+    JOB_RESCHEDULED = "JOB_RESCHEDULED"
+    JOB_CANCELLED = "JOB_CANCELLED"
 
 
 _RECIPIENT_ROLES_FI = {
@@ -81,6 +83,27 @@ def _door_question(details: Mapping[str, Any]) -> str:
     )
 
 
+def _date_and_time(details: Mapping[str, Any], date_key: str, time_key: str) -> str:
+    day = date.fromisoformat(details[date_key])
+    start = time.fromisoformat(details[time_key])
+    return f"{format_date_fi(day)} klo {format_time_fi(start)}"
+
+
+def _rescheduled(details: Mapping[str, Any]) -> str:
+    return (
+        f"Siivous siirretty: {details['customer_name']} ({details['area']}) "
+        f"{_date_and_time(details, 'previous_date', 'previous_start_time')} → "
+        f"{_date_and_time(details, 'date', 'start_time')}, {details['cleaner_name']}"
+    )
+
+
+def _cancelled(details: Mapping[str, Any]) -> str:
+    return (
+        f"Siivous peruttu yrityksen syystä: {details['customer_name']} ({details['area']}) "
+        f"{_date_and_time(details, 'date', 'start_time')}. Ei veloitusta."
+    )
+
+
 def describe_event(action: str, details: Mapping[str, Any]) -> str:
     """Finnish description; an unknown action returns its name so old rows do not break."""
     match action:
@@ -94,5 +117,9 @@ def describe_event(action: str, details: Mapping[str, Any]) -> str:
             return _door_question(details)
         case AuditAction.DEMO_RESET:
             return "Demo nollattu alkutilaan."
+        case AuditAction.JOB_RESCHEDULED:
+            return _rescheduled(details)
+        case AuditAction.JOB_CANCELLED:
+            return _cancelled(details)
         case _:
             return action

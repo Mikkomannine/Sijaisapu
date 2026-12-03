@@ -11,9 +11,11 @@ import pytest
 from app.domain.enums import AccessType
 from app.domain.messages import (
     VisitInfo,
+    cancelled_customer_message,
     cleaner_message,
     customer_message,
     door_question_message,
+    rescheduled_customer_message,
 )
 
 OFFICE_AREA = "Pitäjänmäki"
@@ -165,5 +167,80 @@ def test_door_question_message() -> None:
         "Hei! Siivoojasi ei pääse siivoukseen ti 8.12.2026 klo 12.30.\n"
         "Sijaisena voisi tulla Marko N., joka ehtii perille klo 13.15.\n"
         "Voitko avata oven hänelle silloin? Vastaa tähän viestiin.\n"
+        "Terveisin työnjohto"
+    )
+
+
+# Spec 005: messages of a rescheduled and a cancelled job (AC-21, AC-22).
+
+# Nurmijärvi, moved from Wednesday 9.12. 13.00 to Thursday 10.12. 14.00.
+RESCHEDULED = replace(
+    VISIT,
+    customer_name="Koti Nurminen",
+    date=date(2026, 12, 10),
+    start_time=time(14, 0),
+    original_date=date(2026, 12, 9),
+    original_start_time=time(13, 0),
+)
+
+
+def test_rescheduled_customer_message_regular() -> None:
+    assert rescheduled_customer_message(RESCHEDULED, "Laura K.", is_regular=True) == (
+        "Hei! Siivoojasi ei pääse siivoukseen ke 9.12.2026 klo 13.00.\n"
+        "Siivous siirtyy: to 10.12.2026 klo 14.00. "
+        "Siivouksen tekee vakiosiivoojasi Laura K.\n"
+        "Jos uusi aika ei sovi, vastaa tähän viestiin.\n"
+        "Terveisin työnjohto"
+    )
+
+
+@pytest.mark.parametrize(
+    ("visit", "original"),
+    [
+        (RESCHEDULED, "ke 9.12.2026 klo 13.00"),
+        # Not moved before: the original date and time are the job's own (no fields set).
+        (
+            replace(RESCHEDULED, original_date=None, original_start_time=None),
+            "to 10.12.2026 klo 14.00",
+        ),
+    ],
+)
+def test_rescheduled_customer_message_substitute(visit: VisitInfo, original: str) -> None:
+    assert rescheduled_customer_message(visit, "Petra L.", is_regular=False) == (
+        f"Hei! Siivoojasi ei pääse siivoukseen {original}.\n"
+        "Siivous siirtyy: to 10.12.2026 klo 14.00. "
+        "Siivouksen tekee sijaisena Petra L.\n"
+        "Jos uusi aika ei sovi, vastaa tähän viestiin.\n"
+        "Terveisin työnjohto"
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "is_regular", "expected_end"),
+    [
+        ("Laura K.", True, "vakiosiivoojasi Laura K.\n"),
+        ("Laura", True, "vakiosiivoojasi Laura.\n"),
+        ("Petra", False, "sijaisena Petra.\n"),
+    ],
+)
+def test_rescheduled_customer_message_name_ending(
+    name: str, is_regular: bool, expected_end: str
+) -> None:
+    message = rescheduled_customer_message(RESCHEDULED, name, is_regular=is_regular)
+
+    assert expected_end in message
+    assert ".." not in message
+
+
+def test_cancelled_customer_message() -> None:
+    visit = replace(RESCHEDULED, date=date(2026, 12, 9), start_time=time(13, 0))
+
+    message = cancelled_customer_message(visit)
+
+    assert message == (
+        "Hei! Joudumme perumaan siivouksesi ke 9.12.2026 klo 13.00, "
+        "koska siivoojasi ei pääse paikalle.\n"
+        "Siivous perutaan yrityksen syystä, eikä peruutuksesta veloiteta.\n"
+        "Pahoittelemme vaivaa.\n"
         "Terveisin työnjohto"
     )

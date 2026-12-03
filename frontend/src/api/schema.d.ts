@@ -394,7 +394,7 @@ export interface components {
          * AuditAction
          * @enum {string}
          */
-        AuditAction: "ABSENCE_RECORDED" | "JOB_ASSIGNED" | "MESSAGES_SENT" | "DOOR_QUESTION_SENT" | "DEMO_RESET";
+        AuditAction: "ABSENCE_RECORDED" | "JOB_ASSIGNED" | "MESSAGES_SENT" | "DOOR_QUESTION_SENT" | "DEMO_RESET" | "JOB_RESCHEDULED" | "JOB_CANCELLED";
         /** AuditEventOut */
         AuditEventOut: {
             /** Id */

@@ -1,4 +1,4 @@
-"""Finnish message texts for the customer and the substitute (spec 004).
+"""Finnish message texts for the customer and the substitute (specs 004 and 005).
 
 The texts are an assumption (oletus) locked by unit tests. The absence reason is never
 mentioned (P-009). Lines are joined with "\\n".
@@ -29,9 +29,19 @@ class VisitInfo:
     duration_min: int
     original_start_time: time | None
     door_confirmed: bool
+    original_date: date | None = None  # the date before the first move (spec 005, P-030)
 
 
 _SIGNATURE = "Terveisin työnjohto"
+
+
+def _end_sentence(name: str) -> str:
+    """Names are like "Marko N.", so the sentence ends without a second period."""
+    return name if name.endswith(".") else f"{name}."
+
+
+def _date_and_time(day: date, start: time) -> str:
+    return f"{format_date_fi(day)} klo {format_time_fi(start)}"
 
 
 def customer_message(visit: VisitInfo, substitute_name: str) -> str:
@@ -104,6 +114,36 @@ def door_question_message(visit: VisitInfo, substitute_name: str, arrival: time)
             f"Sijaisena voisi tulla {substitute_name}, joka ehtii perille "
             f"klo {format_time_fi(arrival)}.",
             "Voitko avata oven hänelle silloin? Vastaa tähän viestiin.",
+            _SIGNATURE,
+        )
+    )
+
+
+def rescheduled_customer_message(visit: VisitInfo, cleaner_name: str, is_regular: bool) -> str:
+    """The job was moved to visit.date and visit.start_time (spec 005 AC-21)."""
+    original = _date_and_time(
+        visit.original_date or visit.date, visit.original_start_time or visit.start_time
+    )
+    who = "vakiosiivoojasi" if is_regular else "sijaisena"
+    return "\n".join(
+        (
+            f"Hei! Siivoojasi ei pääse siivoukseen {original}.",
+            f"Siivous siirtyy: {_date_and_time(visit.date, visit.start_time)}. "
+            f"Siivouksen tekee {who} {_end_sentence(cleaner_name)}",
+            "Jos uusi aika ei sovi, vastaa tähän viestiin.",
+            _SIGNATURE,
+        )
+    )
+
+
+def cancelled_customer_message(visit: VisitInfo) -> str:
+    """The company cancelled the job; no charge (spec 005 AC-22)."""
+    return "\n".join(
+        (
+            f"Hei! Joudumme perumaan siivouksesi {_date_and_time(visit.date, visit.start_time)}, "
+            "koska siivoojasi ei pääse paikalle.",
+            "Siivous perutaan yrityksen syystä, eikä peruutuksesta veloiteta.",
+            "Pahoittelemme vaivaa.",
             _SIGNATURE,
         )
     )

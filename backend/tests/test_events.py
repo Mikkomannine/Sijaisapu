@@ -115,6 +115,41 @@ RECIPIENTS = [
             id="door_question",
         ),
         pytest.param(AuditAction.DEMO_RESET, {}, "Demo nollattu alkutilaan.", id="reset"),
+        pytest.param(
+            AuditAction.JOB_RESCHEDULED,
+            {
+                "customer_name": "Koti Nurminen",
+                "area": "Rajamäki",
+                "previous_date": "2026-12-09",
+                "previous_start_time": "13:00:00",
+                "date": "2026-12-10",
+                "start_time": "14:00:00",
+                "cleaner_id": 1,
+                "cleaner_name": "Laura K.",
+                "is_regular_cleaner": True,
+                "previous_cleaner_id": 1,
+                "previous_cleaner_name": "Laura K.",
+                "original_cleaner_id": 1,
+            },
+            "Siivous siirretty: Koti Nurminen (Rajamäki) ke 9.12.2026 klo 13.00 "
+            "→ to 10.12.2026 klo 14.00, Laura K.",
+            id="rescheduled",
+        ),
+        pytest.param(
+            AuditAction.JOB_CANCELLED,
+            {
+                "customer_name": "Koti Nurminen",
+                "area": "Rajamäki",
+                "date": "2026-12-09",
+                "start_time": "13:00:00",
+                "cleaner_id": 1,
+                "cleaner_name": "Laura K.",
+                "charged": False,
+            },
+            "Siivous peruttu yrityksen syystä: Koti Nurminen (Rajamäki) ke 9.12.2026 "
+            "klo 13.00. Ei veloitusta.",
+            id="cancelled",
+        ),
         pytest.param("SOMETHING_NEW", {"x": 1}, "SOMETHING_NEW", id="unknown"),
     ],
 )
@@ -137,6 +172,8 @@ def test_audit_actions() -> None:
         "MESSAGES_SENT",
         "DOOR_QUESTION_SENT",
         "DEMO_RESET",
+        "JOB_RESCHEDULED",
+        "JOB_CANCELLED",
     }
 
 
