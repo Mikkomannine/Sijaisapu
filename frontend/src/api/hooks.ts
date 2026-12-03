@@ -165,6 +165,45 @@ export function useEvents() {
   })
 }
 
+// Spec 005: rescheduling and cancelling a job that has no substitute.
+
+export type DateWindowOut = Schemas['DateWindowOut']
+export type RescheduleOptionOut = Schemas['RescheduleOptionOut']
+export type RescheduleOptionsResponse = Schemas['RescheduleOptionsResponse']
+export type RescheduleRequest = Schemas['RescheduleRequest']
+
+// Reschedule options of a job, fetched when the list is opened and again every time it opens.
+// Rule errors (404, 409) are answers, so they are not retried.
+export function useRescheduleOptions(jobId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ['reschedule-options', jobId],
+    queryFn: () => getJson<RescheduleOptionsResponse>(jobPath(jobId, 'reschedule-options')),
+    enabled,
+    refetchOnMount: 'always',
+    retry: false,
+  })
+}
+
+// Moves the job to one of its options. Every query is refetched on success and on error too:
+// a 409 means the data on screen is stale (AC-31).
+export function useRescheduleJob(jobId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (request: RescheduleRequest) =>
+      postJson<JobDetail>(jobPath(jobId, 'reschedule'), request),
+    onSettled: () => queryClient.invalidateQueries(),
+  })
+}
+
+// Cancels the job for the company's reason. Refetches like useRescheduleJob.
+export function useCancelJob(jobId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => postJson<JobDetail>(jobPath(jobId, 'cancel')),
+    onSettled: () => queryClient.invalidateQueries(),
+  })
+}
+
 // Runs one request at a time. TanStack Query reports `isPending` only after its notify tick,
 // so a fast double click could send a second request before the button is disabled (E4, P-029).
 // The ref blocks it at once; `done` releases the lock when the request settles.

@@ -165,7 +165,17 @@ Huomioita:
 
 ### Frontend
 
-- [ ] **T13 – Siirto sijaispaneelissa** · AC: AC-28, AC-29, AC-31 (siirto), AC-32 (siirretty) · Koko: M
+- [x] **T13 – Siirto sijaispaneelissa** · AC: AC-28, AC-29, AC-31 (siirto), AC-32 (siirretty) · Koko: M
+  - *Toteutettu 2026-12-03.* Tiedostot: `frontend/src/api/hooks.ts` (tyypit, `useRescheduleOptions`, `useRescheduleJob`, `useCancelJob`), `frontend/src/components/RescheduleCancelActions.tsx` (uusi) ja `frontend/src/components/SubstitutePanel.tsx`. `useCancelJob` on valmiina T14:ää varten, ja *Peru* on poissa käytöstä. Komponentin `job`-propin tyyppi on `JobSummary`, koska ehdokasvastauksen keikka on sitä tyyppiä.
+  - Käsitarkistuksessa löytyi puute: kun siirto hylätään ja keikka on jo poistunut jonosta, ehdotuslista poistuu ja sen virheviesti katoaa. Korjaus: `SubstitutePanel` näyttää siirron virheen paneelin tasolla, kun keikka ei ole `NEEDS_ACTION`-tilassa (designin tarkistuslistan kohta 7).
+  - Käsitarkistus (`npm run dev` ja Claude in Chrome). Nollaus ja Lauran poissaolo ti 8.12.–ke 9.12. tehtiin API:n kautta:
+    - Kohta 1: Lauttasaari → "Muut vaihtoehdot", *Siirrä* ja *Peru* tavallisella tyylillä.
+    - Kohta 2: Nurmijärvi → "Sopivaa sijaista ei löytynyt." ja keltainen laatikko, jossa *Siirrä* ja *Peru* korostettuina, karsitut (11).
+    - Kohdat 3 ja 8: kolme ehdotusta, ensimmäinen "to 10.12. klo 14.00–17.00 · Laura K." ja "Vakiosiivooja". "Siirrä valittuun aikaan" oli poissa käytöstä ennen valintaa. Tuplaklikkaus → "Siivous siirretty to 10.12. klo 14.00.", laskuri 3, yksi luonnos asiakkaalle, ja tapahtumalokissa yksi `JOB_RESCHEDULED`.
+    - Kohta 4: lähetys → viestiloki (1) ja tapahtumaloki (4). To 10.12. päivänäkymässä Nurminen violettina Lauran rivillä klo 14.00–17.00.
+    - Kohta 6: Kerava → *Siirrä* → vain Laura K.:n ehdotus (pe 11.12. klo 11.30–14.00).
+    - Kohta 7: kaksi välilehteä, siirto ensimmäisessä. Toisessa välilehdessä siirto toiseen Lauran aikaan → 409, paneelissa "Keikka ei ole työjonossa. Päivitä näkymä.", ja paneeli päivittyi tilaan *Siirretty*. Tapahtumalokissa yksi siirto.
+  - `npm run check` exit 0 (486 passed). Frontendissä ei ole testiajuria, joten AC:t tarkistettiin käsin.
   - Sisältö:
     - `api/hooks.ts`: tyypit (`RescheduleOptionsResponse`, `RescheduleOptionOut`, `RescheduleRequest`, `DateWindowOut`), `useRescheduleOptions(jobId, enabled)` (`refetchOnMount: 'always'`, `retry: false`), `useRescheduleJob(jobId)` ja `useCancelJob(jobId)` (`onSettled` → `invalidateQueries()`).
     - `RescheduleCancelActions.tsx` (uusi): korostettu tila (keltainen laatikko, ensisijaiset painikkeet) ja tavallinen tila ("Muut vaihtoehdot"). *Siirrä* avaa ehdotuslistan: lataus, virhe ja "Yritä uudelleen", valittavat kortit (päivä, aika, siivooja, "Vakiosiivooja", perustelu), valinta tuoreesta datasta, "Siirrä valittuun aikaan" `useSingleFlight`-lukon kautta, tekstit tyhjälle listalle ja tyhjälle hakuvälille, virheen `detail`. *Peru*-painike näkyy, mutta sen modaali tulee T14:ssä (painike on tässä vaiheessa poissa käytöstä).
