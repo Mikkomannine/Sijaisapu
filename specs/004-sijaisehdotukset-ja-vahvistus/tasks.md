@@ -212,7 +212,16 @@ Huomioita:
   - Tiedostot: `backend/app/schemas/assignment.py`, `backend/app/services/assignment.py`, `backend/app/services/views.py`, `backend/app/services/messages.py`, `backend/app/schemas/messages.py`, `backend/app/api/jobs.py`, `backend/app/api/logs.py`, generoidut tyypit, `backend/tests/test_api_messages.py`, `backend/tests/test_api_logs.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_api_messages.py tests/test_api_logs.py` ja `npm run check` menevät läpi.
 
-- [ ] **T10 – Pääpolun skenaario ja lokien kokonaistestit** · AC: AC-22 (hylkäys), AC-23, AC-24 · Koko: S
+- [x] **T10 – Pääpolun skenaario ja lokien kokonaistestit** · AC: AC-22 (hylkäys), AC-23, AC-24 · Koko: S
+  - *Toteutettu 2026-12-02.* Tiedostot: `backend/tests/test_api_logs.py`. Tuotantokoodi ei muuttunut.
+  - Testit:
+    - `test_ac22_rejected_action_logs_nothing`: hylätty vahvistus (`DOOR_CONFIRMATION_REQUIRED`), lähetys keikalle ilman sijaista (`JOB_NOT_REASSIGNED`), toinen lähetys (`MESSAGES_ALREADY_SENT`) ja tarpeeton kysymys (`DOOR_CONFIRMATION_NOT_REQUIRED`). Tapahtuma- ja viestiloki pysyvät ennallaan.
+    - `test_ac23_events_newest_first_with_description`: kuvaus täsmälleen "Sari T. vahvistettu sijaiseksi: Koti Saarela (Lauttasaari) ti 8.12.2026 klo 9.00."
+    - `test_ac24_laura_main_path_end_to_end`: jono [Keränen, Nurminen], 4 viestiä, 5 tapahtumaa uusin ensin, Leppävaara Markon rivillä klo 13.15 ja Lauttasaari Sarin rivillä.
+  - Tarkistukset:
+    - Testit menivät läpi ilman tuotantokoodin muutoksia.
+    - Mutaatiot: kun lokin järjestys käännettiin nousevaksi, 4 testiä kaatui. Kun toisen lähetyksen esto ohitettiin, hylkäystesti kaatui. Tiedostot palautettiin.
+  - Tulokset: `test_api_logs.py` 13 passed. Koko backend-testisarja ja `npm run check` exit 0 (389 passed).
   - Sisältö: integraatiotestit valmiille osille. Tuotantokoodiin ei odoteta muutoksia (ks. T7).
   - Testit (`test_api_logs.py`):
     - `test_ac22_rejected_action_logs_nothing` (hylätty vahvistus, lähetys ja kysymys)

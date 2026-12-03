@@ -1,4 +1,5 @@
-"""Spec 004: audit log GET /api/events and the events of absences and resets (AC-22, AC-23)."""
+"""Spec 004: audit log GET /api/events, message log GET /api/notifications and the main path
+(AC-21-AC-24)."""
 
 from datetime import date, datetime
 
@@ -19,6 +20,7 @@ from tests.helpers import (
 )
 
 TUESDAY = date(2026, 12, 8)
+WEDNESDAY = date(2026, 12, 9)
 
 EVENT_FIELDS = {
     "id",
@@ -338,3 +340,105 @@ def test_ac21_notifications_newest_first_with_fields(client: TestClient) -> None
         "2026-12-08",
         "13:15:00",
     )
+
+
+# T10: rejected actions, descriptions and the main path (AC-22, AC-23, AC-24)
+
+
+def _assign(client: TestClient, customer_name: str, cleaner_name: str, **extra: object):
+    job_id = job_by_customer(client, customer_name, TUESDAY)
+    return job_id, client.post(
+        f"/api/jobs/{job_id}/assign",
+        json={"cleaner_id": cleaner_by_name(client, cleaner_name), **extra},
+    )
+
+
+def _logs(client: TestClient) -> tuple[list[dict], list[dict]]:
+    return _events(client), _notifications(client)
+
+
+def test_ac22_rejected_action_logs_nothing(client: TestClient) -> None:
+    record_laura_absence(client)
+    lauttasaari, assigned = _assign(client, scenario.LAUTTASAARI_CUSTOMER_NAME, scenario.SARI_NAME)
+    assert assigned.status_code == 200, assigned.text
+    assert client.post(f"/api/jobs/{lauttasaari}/messages").status_code == 201
+    leppavaara = job_by_customer(client, scenario.LEPPAVAARA_CUSTOMER_NAME, TUESDAY)
+    kerava = job_by_customer(client, scenario.KERAVA_CUSTOMER_NAME, WEDNESDAY)
+    kerava_candidate = client.get(f"/api/jobs/{kerava}/candidates").json()["candidates"][0]
+    before = _logs(client)
+    assert len(before[0]) == 3 and len(before[1]) == 2
+
+    rejected = [
+        # Assignment without the door confirmation (AC-9).
+        client.post(
+            f"/api/jobs/{leppavaara}/assign",
+            json={"cleaner_id": cleaner_by_name(client, scenario.MARKO_NAME)},
+        ),
+        # Sending for a job without a substitute (AC-17) and a second send (AC-19).
+        client.post(f"/api/jobs/{leppavaara}/messages"),
+        client.post(f"/api/jobs/{lauttasaari}/messages"),
+        # A door question that is not needed (AC-20).
+        client.post(
+            f"/api/jobs/{kerava}/door-question",
+            json={"cleaner_id": kerava_candidate["cleaner_id"]},
+        ),
+    ]
+
+    assert [(r.status_code, r.json()["code"]) for r in rejected] == [
+        (422, "DOOR_CONFIRMATION_REQUIRED"),
+        (409, "JOB_NOT_REASSIGNED"),
+        (409, "MESSAGES_ALREADY_SENT"),
+        (422, "DOOR_CONFIRMATION_NOT_REQUIRED"),
+    ]
+    assert _logs(client) == before
+
+
+def test_ac23_events_newest_first_with_description(client: TestClient) -> None:
+    record_laura_absence(client)
+
+    _, response = _assign(client, scenario.LAUTTASAARI_CUSTOMER_NAME, scenario.SARI_NAME)
+
+    assert response.status_code == 200, response.text
+    assigned, absence = _events(client)
+    assert (assigned["action"], absence["action"]) == ("JOB_ASSIGNED", "ABSENCE_RECORDED")
+    assert assigned["description"] == (
+        "Sari T. vahvistettu sijaiseksi: Koti Saarela (Lauttasaari) ti 8.12.2026 klo 9.00."
+    )
+    assert assigned["customer_name"] == scenario.LAUTTASAARI_CUSTOMER_NAME
+    assert assigned["occurred_at"] >= absence["occurred_at"]
+
+
+def test_ac24_laura_main_path_end_to_end(client: TestClient) -> None:
+    record_laura_absence(client)
+
+    lauttasaari, sari = _assign(client, scenario.LAUTTASAARI_CUSTOMER_NAME, scenario.SARI_NAME)
+    assert sari.status_code == 200, sari.text
+    assert client.post(f"/api/jobs/{lauttasaari}/messages").status_code == 201
+
+    leppavaara = job_by_customer(client, scenario.LEPPAVAARA_CUSTOMER_NAME, TUESDAY)
+    best = client.get(f"/api/jobs/{leppavaara}/candidates").json()["candidates"][0]
+    assert best["name"] == scenario.MARKO_NAME
+    marko = client.post(
+        f"/api/jobs/{leppavaara}/assign",
+        json={"cleaner_id": best["cleaner_id"], "door_confirmed": True},
+    )
+    assert marko.status_code == 200, marko.text
+    assert client.post(f"/api/jobs/{leppavaara}/messages").status_code == 201
+
+    queue = client.get("/api/queue").json()
+    assert [j["customer_name"] for j in queue] == [
+        scenario.KERAVA_CUSTOMER_NAME,
+        scenario.NURMIJARVI_CUSTOMER_NAME,
+    ]
+    assert len(_notifications(client)) == 4
+    assert [e["action"] for e in _events(client)] == [
+        "MESSAGES_SENT",
+        "JOB_ASSIGNED",
+        "MESSAGES_SENT",
+        "JOB_ASSIGNED",
+        "ABSENCE_RECORDED",
+    ]
+    day = {c["name"]: c for c in client.get("/api/day").json()["cleaners"]}
+    [job] = [j for j in day[scenario.MARKO_NAME]["jobs"] if j["id"] == leppavaara]
+    assert (job["start_time"], job["status"]) == ("13:15:00", "REASSIGNED")
+    assert lauttasaari in [j["id"] for j in day[scenario.SARI_NAME]["jobs"]]

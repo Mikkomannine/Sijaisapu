@@ -17,7 +17,7 @@ Ominaisuudet toteutetaan tässä järjestyksessä. Jokainen ominaisuus kulkee SD
 | 001 | Esimerkkidata ja skenaario "Laura K. sairastuu", demon nollaus | Must | 6, 9 | Valmis |
 | 002 | Sijaisen valintalogiikka: karsinta, pisteytys, matka-aika | Must | 5 | Valmis |
 | 003 | Poissaolon kirjaus, päivänäkymä ja työjono | Must | 3 (1–3), 7, 8 | Valmis |
-| 004 | Sijaisehdotukset ja vahvistus, viestit, tapahtumaloki, oven avauksen varmistus (P2) | Must | 3 (4–8), 4, 7, 8 | Toteutuksessa (9/15) |
+| 004 | Sijaisehdotukset ja vahvistus, viestit, tapahtumaloki, oven avauksen varmistus (P2) | Must | 3 (4–8), 4, 7, 8 | Toteutuksessa (10/15) |
 | 005 | Siirto ja peruutus, kun sijaista ei ole (P1) | Must | 4, 7 | Ei aloitettu |
 | 006 | Avainpoikkeus (P3) | Should | 4, 6 | Ei aloitettu |
 | 007 | Rinnakkaiset muutokset (P4) | Should | 4, 7 | Ei aloitettu |
