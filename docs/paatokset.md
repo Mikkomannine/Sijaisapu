@@ -144,7 +144,7 @@ Muoto: **P-nnn Otsikko** · Tila · Päivä
 - Perustelu: ilman merkintää selain tulkitsee ajan paikalliseksi, ja lokin ajat näkyisivät kaksi tuntia väärin.
 - Vaihtoehdot: aikavyöhykkeellinen sarake kantaan (SQLite ei tallenna aikavyöhykettä) tai muunnos frontendissä olettaen UTC (sopimus ei näkyisi OpenAPI-skeemassa). Specin 003 `AbsenceOut.recorded_at` jää ennalleen, ja se on kirjattu havaintona.
 
-**P-029 Toimintopainikkeiden ref-lukko (`useSingleFlight`)** · EHDOTUS · 2026-12-03
+**P-029 Toimintopainikkeiden ref-lukko (`useSingleFlight`)** · HYVÄKSYTTY · 2026-12-03
 - Päätös: paneelin mutaatiot (vahvistus ja P2-kysymys, T15:ssä myös viestien lähetys) käynnistetään ref-lukon `useSingleFlight` kautta. Lukko estää uuden pyynnön, kunnes edellinen on päättynyt (`onSettled`). Painike on lisäksi poissa käytöstä `isPending`-tilan ajan. (spec 004, T14)
 - Perustelu: TanStack Query päivittää `isPending`-tilan vasta notify-kierroksella, joten nopea tuplaklikkaus ehti lähettää kaksi vahvistusta ennen kuin painike meni pois käytöstä. Backend hyväksyi molemmat rinnakkaiset pyynnöt (designin riski, versionumeron tarkistus specissä 007), ja lokiin tuli kaksi `JOB_ASSIGNED`-tapahtumaa (T14:n käsitarkistus). E4 vaatii, että tuplaklikkaus tuottaa yhden vahvistuksen.
 - Vaihtoehdot: pelkkä `disabled={isPending}` (ei estä tuplaklikkausta, todettu käsin), `useIsMutating` (sama viive) tai backendin lukitus (kuuluu speciin 007, ks. P-024 ja specin 004 riskit).
