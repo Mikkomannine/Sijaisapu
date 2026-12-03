@@ -361,3 +361,103 @@ def test_history_substitute_share_between_10_and_20_percent(seeded_session: Sess
     substituted = [j for j in history if j.assigned_cleaner_id != j.original_cleaner_id]
     share = len(substituted) / len(history)
     assert 0.10 <= share <= 0.20, share
+
+
+# M-5: every random value comes from its own stream, so a lock changes only its own slot.
+
+_LOCK_SLOT: scenario.SlotKey = ("Petra L.", 0, scenario.SLOT_A)  # Monday morning, not locked
+
+
+def _customer_key(customer: Customer) -> tuple:
+    """The customer's data without the id, which shifts when an earlier customer is removed."""
+    return (
+        customer.name,
+        customer.street_address,
+        customer.area,
+        customer.access_type,
+        customer.pets,
+        customer.has_alarm,
+        customer.instructions,
+        customer.regular_cleaner_id,
+        customer.key_holder_id,
+        customer.visits_per_month,
+    )
+
+
+def _slot_of(job: Job, cleaner_names: dict[int, str]) -> scenario.SlotKey:
+    slot = scenario.SLOT_A if job.start_time < time(12, 0) else scenario.SLOT_B
+    return (cleaner_names[job.original_cleaner_id], job.date.weekday(), slot)
+
+
+def _seed_rows() -> tuple[dict[tuple, scenario.SlotKey], list[tuple]]:
+    """Customers with their slot, and jobs as (slot, row without ids)."""
+    from app.seed.generator import build_seed_data
+
+    rows = build_seed_data()
+    cleaner_names = {r.id: r.name for r in rows if isinstance(r, Cleaner)}
+    customers = {r.id: r for r in rows if isinstance(r, Customer)}
+    jobs = [r for r in rows if isinstance(r, Job)]
+    slots = {job.customer_id: _slot_of(job, cleaner_names) for job in jobs}
+    customer_slots = {_customer_key(c): slots[c.id] for c in customers.values()}
+    job_rows = [
+        (
+            slots[job.customer_id],
+            _customer_key(customers[job.customer_id]),
+            job.date,
+            job.start_time,
+            job.duration_min,
+            job.assigned_cleaner_id,
+            job.original_cleaner_id,
+            job.status,
+        )
+        for job in jobs
+    ]
+    return customer_slots, job_rows
+
+
+def test_lock_changes_only_its_slot(monkeypatch: pytest.MonkeyPatch) -> None:
+    base_customers, base_jobs = _seed_rows()
+    has_customers = _LOCK_SLOT in base_customers.values()
+    locks = {**scenario.LOCKED_PATTERNS, _LOCK_SLOT: "____" if has_customers else "W"}
+    monkeypatch.setattr(scenario, "LOCKED_PATTERNS", locks)
+    locked_customers, locked_jobs = _seed_rows()
+
+    def outside(customers: dict[tuple, scenario.SlotKey]) -> set[tuple]:
+        return {key for key, slot in customers.items() if slot != _LOCK_SLOT}
+
+    assert outside(base_customers) == outside(locked_customers)
+    assert base_customers.keys() != locked_customers.keys()  # the lock had an effect
+
+    def future(jobs: list[tuple]) -> set[tuple]:
+        return {j for j in jobs if j[0] != _LOCK_SLOT and j[7] == JobStatus.SCHEDULED}
+
+    assert future(base_jobs) == future(locked_jobs)
+
+    def history(jobs: list[tuple]) -> set[tuple]:
+        return {j for j in jobs if j[0] != _LOCK_SLOT and j[7] == JobStatus.DONE}
+
+    # Only substitute draws on the same weekday and slot change: the free slot adds a candidate.
+    changed = history(base_jobs) ^ history(locked_jobs)
+    _, weekday, slot = _LOCK_SLOT
+    visits: dict[tuple, list[tuple]] = defaultdict(list)
+    for job in changed:
+        assert (job[2].weekday(), job[0][2]) == (weekday, slot), job
+        visits[(job[1], job[2])].append(job)
+    for versions in visits.values():
+        assert len(versions) == 2, versions  # the same visit, done by another cleaner
+        assert any(assigned != original for *_, assigned, original, _ in versions), versions
+
+
+def test_streams_are_stable() -> None:
+    """A fixed value, so that a change of a stream key or of the draw order is noticed."""
+    customers, jobs = _seed_rows()
+    first = next(key for key, slot in customers.items() if slot == _LOCK_SLOT)
+    start, duration = next((j[3], j[4]) for j in jobs if j[1] == first)
+
+    assert (first[0], first[1], first[2], start, duration) == (
+        "Koti Karjalainen",
+        "Mäntypolku 34 A",
+        "Matinkylä",
+        time(9, 0),
+        150,
+    )

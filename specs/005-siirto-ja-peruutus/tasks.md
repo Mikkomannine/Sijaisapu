@@ -32,7 +32,8 @@ Huomioita:
 
 ### Data
 
-- [ ] **T1 – Generaattorin satunnaisvirrat siivoojittain ja asiakkaittain (M-5)** · AC: – (M-5, P-032, spec 001 AC-3 ja AC-5) · Koko: M
+- [x] **T1 – Generaattorin satunnaisvirrat siivoojittain ja asiakkaittain (M-5)** · AC: – (M-5, P-032, spec 001 AC-3 ja AC-5) · Koko: M
+  - *Toteutettu 2026-12-03.* Tiedostot: `backend/app/seed/generator.py`, `backend/tests/test_seed.py` ja `backend/tests/test_api_assign.py`. Generaattori: `_stream(*avain)` → `random.Random("20261208:…")`, kiertomallit siivoojan virrasta `("cleaner", nimi, "patterns")` painoilla `PATTERN_COUNTS` (lukittu paikka arpoo myös), vaihe `slot_index % 4`, asiakkaan tiedot, aika ja kesto virrasta `("customer", siivooja, viikonpäivä, paikka, indeksi)` ja historian sijaisarvonta saman avaimen `"substitutes"`-virrasta. Asiakkaita 157 ja keikkoja 940 (prototyypissä 157). Testit: `test_lock_changes_only_its_slot` (lisälukitus Petra L. ma aamu → `"____"`: asiakkaat ja tulevat keikat samat muualla, historiasta eroavat vain maanantaiaamujen sijaiskeikat) ja `test_streams_are_stable` (Koti Karjalainen, Mäntypolku 34 A, Matinkylä, 9.00, 150 min), molemmat kaatuivat ensin vanhalla generaattorilla. `test_ac13_assigned_job_adds_to_substitute_workload` lukee Sarin tiistain keikkojen keston kannasta. 64 passed (`test_seed.py`, `test_api_assign.py`). `npm run check` exit 0 (392 passed).
   - Sisältö (`seed/generator.py`, muutosehdotuksen M-5 mukaan):
     - virrat `random.Random(f"{SEED}:{avain}")`: siivoojan kiertomallit `("cleaner", nimi, "patterns")`, asiakkaan tiedot, aika ja kesto `("customer", siivooja, viikonpäivä, paikka, indeksi)` ja asiakkaan historian sijaisarvonta (`… , "substitutes"`)
     - malli arvotaan myös lukitulle paikalle, ja lukitus vain korvaa tuloksen

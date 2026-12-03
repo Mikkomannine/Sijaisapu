@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from app.domain.enums import JobStatus
 from app.domain.texts import format_duration
@@ -442,6 +443,14 @@ def test_ac13_assigned_job_adds_to_substitute_workload(client: TestClient) -> No
         max_work_minutes = sari.max_work_minutes
         lauttasaari = session.get(Job, lauttasaari_id)
         duration = lauttasaari.duration_min
+        # Sari's own jobs that day, read from the data instead of assuming a duration.
+        booked_before = sum(
+            session.scalars(
+                select(Job.duration_min).where(
+                    Job.assigned_cleaner_id == sari_id, Job.date == TUESDAY
+                )
+            )
+        )
         early = Job(
             customer_id=lauttasaari.customer_id,
             date=TUESDAY,
@@ -457,12 +466,12 @@ def test_ac13_assigned_job_adds_to_substitute_workload(client: TestClient) -> No
         early_id = early.id
 
     before = _sari_workload(client, early_id)
-    assert before["reason"] == "Päivällä jo 2 h 30 min keikkoja"
+    assert before["reason"] == f"Päivällä jo {format_duration(booked_before)} keikkoja"
 
     assert _assign(client, lauttasaari_id, sari_id).status_code == 200
 
     after = _sari_workload(client, early_id)
-    booked = 150 + duration
+    booked = booked_before + duration
     assert after["reason"] == f"Päivällä jo {format_duration(booked)} keikkoja"
     assert before["points"] - after["points"] == pytest.approx(
         after["max_points"] * duration / max_work_minutes, abs=0.01

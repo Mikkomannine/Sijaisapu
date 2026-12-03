@@ -1,8 +1,10 @@
-"""Builds the deterministic seed data (spec 001, decision P-018).
+"""Builds the deterministic seed data (spec 001, decisions P-018 and P-032).
 
 build_seed_data() is pure: it returns the same objects with the same explicit ids every time.
-All randomness comes from one random.Random(SEED) in a fixed call order, so changing the
-order of the calls changes the data.
+Every random value comes from its own stream, derived from SEED and a stable key (P-032):
+the rotation patterns of a cleaner, the data of a customer and the substitute draws of a
+customer's history. A scenario lock therefore changes only its own slot. Ids are still given
+in order, so a removed customer shifts the ids of later ones; tests look rows up by name.
 
 The schedule is built from a weekly template: every cleaner has two slots on every weekday,
 morning (A) and afternoon (B). Each slot gets a four-week rotation pattern, which fixes the
@@ -82,6 +84,7 @@ class CustomerPlan:
     """When a customer is visited. Used to create the jobs."""
 
     customer: Customer
+    stream_key: tuple[object, ...]
     cleaner_id: int
     weekday: int
     slot: str
@@ -89,6 +92,11 @@ class CustomerPlan:
     phase: int
     start_time: time
     duration_min: int
+
+
+def _stream(*key: object) -> random.Random:
+    """A random stream of its own. A str seed is hashed with SHA-512, so it is stable."""
+    return random.Random(":".join(str(part) for part in (SEED, *key)))
 
 
 def _build_cleaners() -> list[Cleaner]:
@@ -117,14 +125,22 @@ def _slot_keys() -> list[scenario.SlotKey]:
     return [(spec.name, day, slot) for spec in CLEANERS for day in WEEKDAYS for slot in SLOTS]
 
 
-def _assign_patterns(rng: random.Random) -> dict[scenario.SlotKey, str]:
-    pool = [name for name, count in PATTERN_COUNTS.items() for _ in range(count)]
-    for locked in scenario.LOCKED_PATTERNS.values():
-        pool.remove(locked)
-    rng.shuffle(pool)
-    free_slots = [key for key in _slot_keys() if key not in scenario.LOCKED_PATTERNS]
-    assert len(pool) == len(free_slots)
-    return {**scenario.LOCKED_PATTERNS, **dict(zip(free_slots, pool, strict=True))}
+def _assign_patterns() -> dict[scenario.SlotKey, str]:
+    """Draws each slot's pattern from the cleaner's own stream, weighted by PATTERN_COUNTS.
+
+    A locked slot draws too and the lock only replaces the result, so the draws of the other
+    slots stay the same.
+    """
+    names, weights = list(PATTERN_COUNTS), list(PATTERN_COUNTS.values())
+    patterns = {}
+    for spec in CLEANERS:
+        rng = _stream("cleaner", spec.name, "patterns")
+        for day in WEEKDAYS:
+            for slot in SLOTS:
+                key = (spec.name, day, slot)
+                drawn = rng.choices(names, weights)[0]
+                patterns[key] = scenario.LOCKED_PATTERNS.get(key, drawn)
+    return patterns
 
 
 def _scenario_customer(
@@ -183,31 +199,31 @@ def _random_customer(
     )
 
 
-def _build_customer_plans(rng: random.Random) -> list[CustomerPlan]:
-    patterns = _assign_patterns(rng)
+def _build_customer_plans() -> list[CustomerPlan]:
+    patterns = _assign_patterns()
     cleaner_ids = {spec.name: i for i, spec in enumerate(CLEANERS, start=1)}
     scenario_by_slot = {
         c.slot: c for c in (*scenario.SCENARIO_CUSTOMERS, *scenario.SUPPORTING_CUSTOMERS)
     }
-    occurrences = dict.fromkeys(PATTERNS, 0)
     plans: list[CustomerPlan] = []
 
-    for key in _slot_keys():
+    for slot_index, key in enumerate(_slot_keys()):
         cleaner_name, weekday, slot = key
         cleaner_id = cleaner_ids[cleaner_name]
-        pattern = patterns[key]
-        # Rotating shifts spread the empty weeks evenly over the four-week cycle.
-        shift = occurrences[pattern] % 4
-        occurrences[pattern] += 1
+        # Rotating shifts spread the empty weeks over the four-week cycle. The shift comes from
+        # the slot's position, so it does not depend on the patterns of other slots.
+        shift = slot_index % 4
 
-        for visits, base_phase in PATTERNS[pattern]:
+        for index, (visits, base_phase) in enumerate(PATTERNS[patterns[key]]):
             customer_id = len(plans) + 1
             phase = (base_phase + shift) % (4 // visits)
+            stream_key = ("customer", cleaner_name, weekday, slot, index)
             fixed = scenario_by_slot.get(key)
             if fixed is not None:
                 customer = _scenario_customer(customer_id, cleaner_id, fixed)
                 start_time, duration = fixed.start_time, fixed.duration_min
             else:
+                rng = _stream(*stream_key)
                 customer = _random_customer(
                     rng, customer_id, cleaner_id, CLEANERS[cleaner_id - 1], visits
                 )
@@ -216,6 +232,7 @@ def _build_customer_plans(rng: random.Random) -> list[CustomerPlan]:
             plans.append(
                 CustomerPlan(
                     customer=customer,
+                    stream_key=stream_key,
                     cleaner_id=cleaner_id,
                     weekday=weekday,
                     slot=slot,
@@ -282,16 +299,20 @@ def _reserve_sari_visits(jobs: list[tuple[Job, CustomerPlan]], busy: set[_BusyKe
             busy.add((sari_id, job.date, plan.slot))
 
 
-def _assign_substitutes(
-    rng: random.Random, jobs: list[tuple[Job, CustomerPlan]], busy: set[_BusyKey]
-) -> None:
-    """Gives some history jobs to another cleaner whose same slot is free that day."""
+def _assign_substitutes(jobs: list[tuple[Job, CustomerPlan]], busy: set[_BusyKey]) -> None:
+    """Gives some history jobs to another cleaner whose same slot is free that day.
+
+    Each customer draws from a substitute stream of its own, so a change in the customer's
+    data does not shift the draws.
+    """
+    streams: dict[tuple[object, ...], random.Random] = {}
     for job, plan in jobs:
-        if (
-            job.status != JobStatus.DONE
-            or plan.customer.name == scenario.LAUTTASAARI_CUSTOMER_NAME
-            or rng.random() >= SUBSTITUTE_PROBABILITY
-        ):
+        if job.status != JobStatus.DONE or plan.customer.name == scenario.LAUTTASAARI_CUSTOMER_NAME:
+            continue
+        rng = streams.get(plan.stream_key)
+        if rng is None:
+            rng = streams[plan.stream_key] = _stream(*plan.stream_key, "substitutes")
+        if rng.random() >= SUBSTITUTE_PROBABILITY:
             continue
         candidates = [
             cleaner_id
@@ -310,13 +331,13 @@ def _cleaner_id(name: str) -> int:
     return next(i for i, spec in enumerate(CLEANERS, start=1) if spec.name == name)
 
 
-def _build_jobs(rng: random.Random, plans: list[CustomerPlan]) -> list[Job]:
+def _build_jobs(plans: list[CustomerPlan]) -> list[Job]:
     planned = _planned_jobs(plans)
     # A slot is busy if the cleaner already has a job in it that day.
     busy = {(plan.cleaner_id, job.date, plan.slot) for job, plan in planned}
     # Sari's visits are reserved before the random substitutes, so the draw cannot take them.
     _reserve_sari_visits(planned, busy)
-    _assign_substitutes(rng, planned, busy)
+    _assign_substitutes(planned, busy)
 
     jobs = [job for job, _ in planned]
     jobs.sort(key=lambda j: (j.date, j.assigned_cleaner_id, j.start_time, j.customer_id))
@@ -327,8 +348,7 @@ def _build_jobs(rng: random.Random, plans: list[CustomerPlan]) -> list[Job]:
 
 def build_seed_data() -> list[Base]:
     """Cleaners, customers and jobs, each in id order."""
-    rng = random.Random(SEED)
     cleaners = _build_cleaners()
-    plans = _build_customer_plans(rng)
-    jobs = _build_jobs(rng, plans)
+    plans = _build_customer_plans()
+    jobs = _build_jobs(plans)
     return [*cleaners, *(plan.customer for plan in plans), *jobs]
