@@ -1,12 +1,33 @@
 """Spec 005: rescheduling suggestions in the domain (AC-1-AC-9, unit tests)."""
 
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 
 import pytest
 
 from app.config import DEMO_DATE, PLAN_END_DATE
-from app.domain.rescheduling import DateWindow, RescheduleConfig, reschedule_window
-from app.domain.selection_models import AbsencePeriod
+from app.domain.enums import AccessType
+from app.domain.rescheduling import (
+    DateWindow,
+    RescheduleConfig,
+    RescheduleInput,
+    RescheduleOption,
+    RescheduleResult,
+    reschedule_window,
+    suggest_reschedule,
+)
+from app.domain.selection_models import AbsencePeriod, CleanerInfo, DayJob, SiteInfo
+from tests.domain_builders import (
+    HOME,
+    OFFICE,
+    SITE,
+    TARGET_JOB_ID,
+    FixedTravelEstimator,
+    cleaner,
+    day_job,
+    reschedule_input,
+    site,
+    target_job,
+)
 
 REGULAR_ID = 1
 TODAY = date(2026, 12, 8)  # Tuesday, demo date
@@ -120,3 +141,214 @@ def test_ac9_open_absence_gives_no_window(
     absence: AbsencePeriod, next_visit_date: date | None
 ) -> None:
     assert _window(absences=(absence,), next_visit_date=next_visit_date) is None
+
+
+# Suggestions of the regular cleaner (AC-1, AC-3, AC-4, AC-6, AC-7). The job is the regular
+# cleaner's (id 1) Tuesday 8.12. job at 9.00, 150 min; with no absence the window starts on
+# Wednesday. Travel is 10 min between any two points unless a test says otherwise.
+
+
+def _suggest(
+    selection: RescheduleInput, estimator: FixedTravelEstimator | None = None
+) -> RescheduleResult:
+    return suggest_reschedule(
+        selection, estimator if estimator is not None else FixedTravelEstimator()
+    )
+
+
+def _dates(result: RescheduleResult) -> list[date]:
+    return [option.date for option in result.options]
+
+
+def test_ac1_only_weekdays_offered() -> None:
+    selection = reschedule_input(job=target_job(date=THU_10))
+
+    result = _suggest(selection)
+
+    assert _dates(result) == [FRI_11, MON_14, TUE_15]
+
+
+def test_ac3_travel_and_lateness_limits_do_not_apply() -> None:
+    selection = reschedule_input(job=target_job(start_time=time(13, 0)))
+
+    result = _suggest(selection, FixedTravelEstimator(default=100))
+
+    first = result.options[0]
+    assert (first.date, first.start_time, first.travel_min) == (WED_9, time(13, 0), 100)
+
+
+# One time to try: the workday is 9.00-11.30 and the job takes 150 min with no travel, so a
+# single rule decides the day. The window is Wednesday-Thursday (next visit on Friday).
+_TIGHT_CLEANER = cleaner(1, workday_start=time(9, 0), workday_end=time(11, 30))
+
+
+@pytest.mark.parametrize(
+    ("absences", "wednesday_jobs", "regular", "job_site", "expected"),
+    [
+        pytest.param((), (), _TIGHT_CLEANER, site(), [WED_9, THU_10], id="no rule broken"),
+        pytest.param(
+            (AbsencePeriod(cleaner_id=1, start_date=WED_9, end_date=WED_9),),
+            (),
+            _TIGHT_CLEANER,
+            site(),
+            [THU_10],
+            id="absent",
+        ),
+        pytest.param(
+            (),
+            (day_job(1, assigned_cleaner_id=1, start_time=time(11, 30)),),
+            _TIGHT_CLEANER,
+            site(),
+            [THU_10],
+            id="next job",
+        ),
+        pytest.param(
+            (),
+            (day_job(1, assigned_cleaner_id=1, start_time=time(12, 0), duration_min=400),),
+            _TIGHT_CLEANER,
+            site(),
+            [THU_10],
+            id="work hours",
+        ),
+        pytest.param(
+            (),
+            (),
+            cleaner(1, workday_start=time(9, 0), workday_end=time(11, 0)),
+            site(),
+            [],
+            id="workday end",
+        ),
+        pytest.param(
+            (),
+            (),
+            cleaner(1, workday_start=time(9, 0), workday_end=time(11, 30), no_pets=True),
+            site(has_pets=True),
+            [],
+            id="pets",
+        ),
+    ],
+)
+def test_ac3_hard_rules_still_apply(
+    absences: tuple[AbsencePeriod, ...],
+    wednesday_jobs: tuple[DayJob, ...],
+    regular: CleanerInfo,
+    job_site: SiteInfo,
+    expected: list[date],
+) -> None:
+    selection = reschedule_input(
+        job=target_job(site=job_site),
+        cleaners=(regular,),
+        jobs_by_date={WED_9: wednesday_jobs},
+        absences=absences,
+        next_visit_date=FRI_11,
+    )
+
+    result = _suggest(selection, FixedTravelEstimator(default=0))
+
+    assert _dates(result) == expected
+
+
+def test_ac3_office_pickup_route_used() -> None:
+    selection = reschedule_input(job=target_job(site=site(access_type=AccessType.KEY_OFFICE)))
+    estimator = FixedTravelEstimator({(HOME, OFFICE): 20, (OFFICE, SITE): 25, (HOME, SITE): 5})
+
+    result = _suggest(selection, estimator)
+
+    first = result.options[0]
+    assert (first.start_time, first.travel_min) == (time(9, 0), 45)
+
+
+def test_ac3_late_arrival_not_offered() -> None:
+    # From home at 8.00 with 10 min travel: 8.00 would be 10 min late, 8.30 is on time.
+    selection = reschedule_input(job=target_job(start_time=time(8, 0)))
+
+    result = _suggest(selection)
+
+    first = result.options[0]
+    assert (first.start_time, first.reason) == (time(8, 30), "Vakiosiivooja, alkaa klo 8.30")
+
+
+def test_ac4_original_time_preferred() -> None:
+    # The job was moved to 9.00 for a substitute; the customer's original time was 13.00.
+    selection = reschedule_input(preferred_start=time(13, 0))
+
+    result = _suggest(selection)
+
+    assert [option.start_time for option in result.options] == [time(13, 0)] * 3
+
+
+# The regular cleaner works 8.00-13.00 on Wednesday, so the earliest time is 13.00 + 30 min
+# break + 10 min travel = 13.40, rounded up to 14.00. The window is Wednesday only.
+_BUSY_MORNING = {
+    WED_9: (day_job(1, assigned_cleaner_id=1, start_time=time(8, 0), duration_min=300),)
+}
+
+
+def test_ac4_earliest_half_hour_when_original_does_not_fit() -> None:
+    selection = reschedule_input(jobs_by_date=_BUSY_MORNING, next_visit_date=THU_10)
+
+    result = _suggest(selection)
+
+    assert [(o.date, o.start_time) for o in result.options] == [(WED_9, time(14, 0))]
+
+
+def test_ac4_one_option_per_day() -> None:
+    result = _suggest(reschedule_input())
+
+    assert _dates(result) == [WED_9, THU_10, FRI_11]
+
+
+@pytest.mark.parametrize(
+    ("jobs_by_date", "expected_start", "expected_reason"),
+    [
+        ({}, time(9, 0), "Vakiosiivooja, sama kellonaika"),
+        (_BUSY_MORNING, time(14, 0), "Vakiosiivooja, alkaa klo 14.00"),
+    ],
+)
+def test_ac6_option_fields_and_reason(
+    jobs_by_date: dict[date, tuple[DayJob, ...]], expected_start: time, expected_reason: str
+) -> None:
+    selection = reschedule_input(jobs_by_date=jobs_by_date, next_visit_date=THU_10)
+
+    result = _suggest(selection)
+
+    assert result == RescheduleResult(
+        job_id=TARGET_JOB_ID,
+        window=DateWindow(first=WED_9, last=WED_9),
+        options=(
+            RescheduleOption(
+                date=WED_9,
+                start_time=expected_start,
+                cleaner_id=1,
+                cleaner_name="Siivooja 1",
+                is_regular=True,
+                travel_min=10,
+                reason=expected_reason,
+            ),
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    ("key_holder_id", "expected"),
+    [
+        (1, [THU_10, FRI_11, MON_14]),  # the regular cleaner holds the key
+        (3, []),  # someone else holds it: the regular cleaner cannot get in either
+    ],
+)
+def test_ac7_key_with_regular_cleaner_only_regular_offered(
+    key_holder_id: int, expected: list[date]
+) -> None:
+    key_site = site(access_type=AccessType.KEY_WITH_CLEANER, key_holder_id=key_holder_id)
+    # The regular cleaner is busy all Wednesday, and cleaner 2 is free every day.
+    busy = {WED_9: (day_job(1, assigned_cleaner_id=1, start_time=time(8, 0), duration_min=480),)}
+    selection = reschedule_input(
+        job=target_job(site=key_site),
+        cleaners=(cleaner(1), cleaner(2)),
+        jobs_by_date=busy,
+    )
+
+    result = _suggest(selection)
+
+    assert _dates(result) == expected
+    assert all(option.cleaner_id == 1 and option.is_regular for option in result.options)
