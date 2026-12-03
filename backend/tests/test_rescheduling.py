@@ -5,7 +5,7 @@ from datetime import date, time, timedelta
 import pytest
 
 from app.config import DEMO_DATE, PLAN_END_DATE
-from app.domain.enums import AccessType
+from app.domain.enums import AccessType, JobStatus
 from app.domain.rescheduling import (
     DateWindow,
     RescheduleConfig,
@@ -15,10 +15,17 @@ from app.domain.rescheduling import (
     reschedule_window,
     suggest_reschedule,
 )
-from app.domain.selection_models import AbsencePeriod, CleanerInfo, DayJob, SiteInfo
+from app.domain.selection_models import (
+    AbsencePeriod,
+    CleanerInfo,
+    DayJob,
+    PastVisit,
+    SiteInfo,
+)
 from tests.domain_builders import (
     HOME,
     OFFICE,
+    OTHER,
     SITE,
     TARGET_JOB_ID,
     FixedTravelEstimator,
@@ -298,19 +305,35 @@ def test_ac4_one_option_per_day() -> None:
     assert _dates(result) == [WED_9, THU_10, FRI_11]
 
 
+# The regular cleaner does not go to homes with pets, so another cleaner fills the day.
+_PET_SITE = site(has_pets=True)
+_NO_PETS_REGULAR = cleaner(1, no_pets=True)
+
+
 @pytest.mark.parametrize(
-    ("jobs_by_date", "expected_start", "expected_reason"),
+    ("jobs_by_date", "fill", "expected_start", "expected_cleaner", "expected_reason"),
     [
-        ({}, time(9, 0), "Vakiosiivooja, sama kellonaika"),
-        (_BUSY_MORNING, time(14, 0), "Vakiosiivooja, alkaa klo 14.00"),
+        ({}, False, time(9, 0), 1, "Vakiosiivooja, sama kellonaika"),
+        (_BUSY_MORNING, False, time(14, 0), 1, "Vakiosiivooja, alkaa klo 14.00"),
+        ({}, True, time(9, 0), 2, "Siirtymä 25 min, sama kellonaika"),
     ],
 )
 def test_ac6_option_fields_and_reason(
-    jobs_by_date: dict[date, tuple[DayJob, ...]], expected_start: time, expected_reason: str
+    jobs_by_date: dict[date, tuple[DayJob, ...]],
+    fill: bool,
+    expected_start: time,
+    expected_cleaner: int,
+    expected_reason: str,
 ) -> None:
-    selection = reschedule_input(jobs_by_date=jobs_by_date, next_visit_date=THU_10)
+    selection = reschedule_input(
+        job=target_job(site=_PET_SITE) if fill else None,
+        cleaners=(_NO_PETS_REGULAR, cleaner(2)) if fill else None,
+        jobs_by_date=jobs_by_date,
+        next_visit_date=THU_10,
+    )
+    travel = 25 if fill else 10
 
-    result = _suggest(selection)
+    result = _suggest(selection, FixedTravelEstimator(default=travel))
 
     assert result == RescheduleResult(
         job_id=TARGET_JOB_ID,
@@ -319,10 +342,10 @@ def test_ac6_option_fields_and_reason(
             RescheduleOption(
                 date=WED_9,
                 start_time=expected_start,
-                cleaner_id=1,
-                cleaner_name="Siivooja 1",
-                is_regular=True,
-                travel_min=10,
+                cleaner_id=expected_cleaner,
+                cleaner_name=f"Siivooja {expected_cleaner}",
+                is_regular=not fill,
+                travel_min=travel,
                 reason=expected_reason,
             ),
         ),
@@ -352,3 +375,105 @@ def test_ac7_key_with_regular_cleaner_only_regular_offered(
 
     assert _dates(result) == expected
     assert all(option.cleaner_id == 1 and option.is_regular for option in result.options)
+
+
+# Filling with other cleaners (AC-5, AC-8, AC-9).
+
+
+def _busy_all_day(*days: date) -> dict[date, tuple[DayJob, ...]]:
+    """The regular cleaner (id 1) works 8.00-16.00 on the days, so nothing else fits."""
+    job = day_job(1, assigned_cleaner_id=1, start_time=time(8, 0), duration_min=480)
+    return {day: (job,) for day in days}
+
+
+def _options(result: RescheduleResult) -> list[tuple[date, int]]:
+    return [(option.date, option.cleaner_id) for option in result.options]
+
+
+def test_ac5_regular_first_then_filled_by_score() -> None:
+    # Cleaner 3 has visited the home twice (+20 points) but travels 10 min longer (-5 points).
+    past_visits = tuple(
+        PastVisit(cleaner_id=3, date=day, status=JobStatus.DONE)
+        for day in (date(2026, 11, 17), date(2026, 11, 24))
+    )
+    selection = reschedule_input(
+        cleaners=(cleaner(1), cleaner(2), cleaner(3, home=OTHER)),
+        jobs_by_date=_busy_all_day(WED_9, THU_10),
+        past_visits=past_visits,
+        next_visit_date=MON_14,  # window Wednesday-Friday
+    )
+    estimator = FixedTravelEstimator({(OTHER, SITE): 20}, default=10)
+
+    result = _suggest(selection, estimator)
+
+    assert _options(result) == [(FRI_11, 1), (WED_9, 3), (THU_10, 3)]
+    assert [o.is_regular for o in result.options] == [True, False, False]
+
+
+@pytest.mark.parametrize(
+    ("travel_2", "travel_3", "expected_cleaner"),
+    [
+        (70, 60, 3),  # equal points (no travel points past 50 min): shorter travel wins
+        (60, 60, 2),  # equal points and travel: smaller id wins
+    ],
+)
+def test_ac5_fill_tie_break(travel_2: int, travel_3: int, expected_cleaner: int) -> None:
+    selection = reschedule_input(
+        job=target_job(site=_PET_SITE, start_time=time(13, 0)),
+        cleaners=(_NO_PETS_REGULAR, cleaner(3, home=OTHER), cleaner(2)),
+        next_visit_date=THU_10,
+    )
+    estimator = FixedTravelEstimator({(HOME, SITE): travel_2, (OTHER, SITE): travel_3})
+
+    result = _suggest(selection, estimator)
+
+    assert _options(result) == [(WED_9, expected_cleaner)]
+
+
+def test_ac5_at_most_three_on_distinct_days() -> None:
+    selection = reschedule_input(
+        cleaners=(cleaner(1), cleaner(2)),
+        # The regular cleaner is free only on Wednesday; cleaner 2 every day.
+        jobs_by_date=_busy_all_day(
+            THU_10, FRI_11, MON_14, TUE_15, WED_16, date(2026, 12, 17), FRI_18
+        ),
+    )
+
+    result = _suggest(selection)
+
+    assert _options(result) == [(WED_9, 1), (THU_10, 2), (FRI_11, 2)]
+
+
+def test_ac8_inactive_regular_cleaner_skipped() -> None:
+    selection = reschedule_input(cleaners=(cleaner(1, active=False), cleaner(2)))
+
+    result = _suggest(selection)
+
+    assert _options(result) == [(WED_9, 2), (THU_10, 2), (FRI_11, 2)]
+    assert not any(option.is_regular for option in result.options)
+
+
+def test_ac9_empty_when_nothing_fits() -> None:
+    selection = reschedule_input(
+        job=target_job(site=_PET_SITE),
+        cleaners=(_NO_PETS_REGULAR, cleaner(2, no_pets=True)),
+    )
+
+    result = _suggest(selection)
+
+    assert result.window == DateWindow(first=WED_9, last=FRI_18)
+    assert result.options == ()
+
+
+def test_ac9_same_input_same_result() -> None:
+    cleaners = (cleaner(1), cleaner(2), cleaner(3, home=OTHER), cleaner(4, home=OFFICE))
+    selection = reschedule_input(cleaners=cleaners, jobs_by_date=_busy_all_day(WED_9, FRI_11))
+    reordered = reschedule_input(
+        cleaners=tuple(reversed(cleaners)), jobs_by_date=_busy_all_day(WED_9, FRI_11)
+    )
+
+    first = _suggest(selection)
+
+    assert len(first.options) == 3
+    assert _suggest(selection) == first
+    assert _suggest(reordered) == first

@@ -230,14 +230,35 @@ def suggest_reschedule(
     if window is None:
         return RescheduleResult(job_id=job.id, window=None, options=())
 
+    days = _workdays(window)
+    cleaners = sorted(selection.cleaners, key=lambda c: c.id)
+    regular = next((c for c in cleaners if c.id == selection.regular_cleaner_id), None)
+
+    # The regular cleaner's days first (AC-5). _fit skips an inactive cleaner (AC-8).
     options: list[RescheduleOption] = []
-    regular = next((c for c in selection.cleaners if c.id == selection.regular_cleaner_id), None)
     if regular is not None:
-        for day in _workdays(window):
+        for day in days:
             if len(options) == reschedule.max_options:
                 break
             fit = _fit(regular, day, selection, estimator, config, reschedule)
             if fit is not None:
                 options.append(fit[0])
+
+    # Fill the other days with the best other cleaner of each day (AC-5).
+    regular_days = {option.date for option in options}
+    others = [c for c in cleaners if c.id != selection.regular_cleaner_id]
+    for day in days:
+        if len(options) == reschedule.max_options:
+            break
+        if day in regular_days:
+            continue
+        fits = [
+            fit
+            for cleaner in others
+            if (fit := _fit(cleaner, day, selection, estimator, config, reschedule)) is not None
+        ]
+        if fits:
+            best, _ = min(fits, key=lambda f: (-f[1], f[0].travel_min, f[0].cleaner_id))
+            options.append(best)
 
     return RescheduleResult(job_id=job.id, window=window, options=tuple(options))
