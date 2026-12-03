@@ -148,3 +148,18 @@ Muoto: **P-nnn Otsikko** · Tila · Päivä
 - Päätös: paneelin mutaatiot (vahvistus ja P2-kysymys, T15:ssä myös viestien lähetys) käynnistetään ref-lukon `useSingleFlight` kautta. Lukko estää uuden pyynnön, kunnes edellinen on päättynyt (`onSettled`). Painike on lisäksi poissa käytöstä `isPending`-tilan ajan. (spec 004, T14)
 - Perustelu: TanStack Query päivittää `isPending`-tilan vasta notify-kierroksella, joten nopea tuplaklikkaus ehti lähettää kaksi vahvistusta ennen kuin painike meni pois käytöstä. Backend hyväksyi molemmat rinnakkaiset pyynnöt (designin riski, versionumeron tarkistus specissä 007), ja lokiin tuli kaksi `JOB_ASSIGNED`-tapahtumaa (T14:n käsitarkistus). E4 vaatii, että tuplaklikkaus tuottaa yhden vahvistuksen.
 - Vaihtoehdot: pelkkä `disabled={isPending}` (ei estä tuplaklikkausta, todettu käsin), `useIsMutating` (sama viive) tai backendin lukitus (kuuluu speciin 007, ks. P-024 ja specin 004 riskit).
+
+**P-030 Keikan kenttä `original_date`** · HYVÄKSYTTY · 2026-12-03
+- Päätös: tauluun `job` lisätään `original_date` (päivä ennen ensimmäistä siirtoa, nullable). Siirto asettaa sen, kun kenttä on tyhjä, ja `original_start_time` (P-027) saa arvon, kun aika muuttuu. (spec 005)
+- Perustelu: siirron asiakasviesti kertoo alkuperäisen päivän ja ajan (spec 005 AC-21). Ne ovat keikan tilaa, eikä niitä johdeta tapahtumalokista (sama periaate kuin P-027).
+- Vaihtoehdot: alkuperäinen päivä tapahtumalokin JSON-rakenteesta (viesti riippuisi lokin rakenteesta) tai siirto uutena keikkarivinä (historia, versio ja viestit hajoaisivat kahdelle riville).
+
+**P-031 Siirtoehdotukset specin 002 aikataulufunktioilla** · HYVÄKSYTTY · 2026-12-03
+- Päätös: siirtoehdotukset (`domain/rescheduling.py`) käyttävät specin 002 funktioita `candidate_day`, `plan_insertion`, `exclusion_reasons` ja `score_factors`. Karsintasyistä jätetään pois siirtymä- ja myöhästymisrajan syyt (`TRAVEL`, `LATENESS`), ja aika hyväksytään vain, jos myöhästyminen on 0 min. (spec 005 AC-3, kehittäjän päätös 2026-12-03)
+- Perustelu: tauon, siirtymän, työpäivän ja työajan säännöt ovat yhdessä paikassa, ja poikkeus näkyy koodissa nimettyinä syykoodeina.
+- Vaihtoehdot: siirrolle oma `SelectionConfig` suurilla rajoilla (sääntö piiloutuisi lukuarvoihin) tai oma aikataulun tarkistus (samat säännöt kahdessa paikassa).
+
+**P-032 Esimerkkidatan satunnaisvirrat siivoojittain ja asiakkaittain** · HYVÄKSYTTY · 2026-12-03
+- Päätös: generaattori johtaa jokaiselle siivoojalle (kiertomallit) ja asiakkaalle (tiedot, aika ja kesto sekä erikseen historian sijaisarvonta) oman virran `random.Random(f"{SEED}:{avain}")`. Kiertomallin vaihe lasketaan paikan järjestysnumerosta. Lukittu paikka arpoo mallinsa normaalisti, ja lukitus vain korvaa tuloksen. Tarkentaa P-018:aa. (spec 005, M-5)
+- Perustelu: skenaarion lukitus muuttaa vain lukittua paikkaa. Prototyypissä yksi lukitus muutti 2 asiakasta ja 19 keikkaa, kun yhteisellä virralla muuttui 135 asiakasta ja noin 800 keikkaa. Tulevat säädöt (specit 006 ja 009) eivät riko muita skenaarioita tai testejä.
+- Vaihtoehdot: nykyinen yksi virta (jokainen säätö sekoittaa koko datan) tai yksi sekoitettu mallitaulukko kaikille paikoille (yhtä paikallinen, mutta ei siivoojakohtainen virta).
