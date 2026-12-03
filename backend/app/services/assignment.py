@@ -41,6 +41,7 @@ def _visit_info(job: Job, customer: Customer) -> VisitInfo:
         duration_min=job.duration_min,
         original_start_time=job.original_start_time,
         door_confirmed=job.door_confirmed_at is not None,
+        original_date=job.original_date,
     )
 
 

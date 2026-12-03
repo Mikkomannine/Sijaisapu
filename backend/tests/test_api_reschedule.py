@@ -1,17 +1,28 @@
 """Spec 005: rescheduling and cancelling a job through the API (AC-1, AC-10-AC-27)."""
 
+from collections.abc import Iterator
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import update
+from sqlalchemy import select, update
 
-from app.domain.enums import JobStatus
-from app.models import Cleaner, Job
+from app.api.jobs import get_notification_sender
+from app.config import OFFICE_AREA
+from app.domain.enums import JobStatus, RecipientType
+from app.domain.messages import (
+    VisitInfo,
+    cancelled_customer_message,
+    cleaner_message,
+    rescheduled_customer_message,
+)
+from app.models import Cleaner, Customer, Job, Notification
 from app.seed import scenario
+from app.services.assignment import _visit_info
 from app.services.rescheduling import evaluate_reschedule_options
 from tests.helpers import (
+    RecordingSender,
     app_session,
     cleaner_by_name,
     job_by_customer,
@@ -485,3 +496,174 @@ def test_ac20_rejected_action_changes_nothing(
 
     _assert_error(response, status, code)
     assert _snapshot(client) == before  # jobs, notifications and the audit log included
+
+
+# Messages of a rescheduled and a cancelled job (AC-21-AC-25, M-2).
+
+TUESDAY = date(2026, 12, 8)
+
+
+@pytest.fixture
+def recording(client: TestClient) -> Iterator[RecordingSender]:
+    sender = RecordingSender()
+    client.app.dependency_overrides[get_notification_sender] = lambda: sender
+    yield sender
+    client.app.dependency_overrides.pop(get_notification_sender, None)
+
+
+def _visit(client: TestClient, job_id: int) -> VisitInfo:
+    with app_session(client) as session:
+        job = session.get(Job, job_id)
+        return _visit_info(job, session.get(Customer, job.customer_id))
+
+
+def _drafts(client: TestClient, job_id: int) -> list[tuple[str, int, str]]:
+    response = client.get(f"/api/jobs/{job_id}/messages")
+    assert response.status_code == 200, response.text
+    return [
+        (m["recipient_type"], m["recipient_id"], m["text"]) for m in response.json()["messages"]
+    ]
+
+
+def _customer_id(client: TestClient, job_id: int) -> int:
+    with app_session(client) as session:
+        return session.get(Job, job_id).customer_id
+
+
+def _moved_nurmijarvi(client: TestClient, option_index: int = 0) -> tuple[int, dict[str, Any]]:
+    record_laura_absence(client)
+    job_id = _nurmijarvi(client)
+    option = _options(client, job_id).json()["options"][option_index]
+    assert _reschedule(client, job_id, _request(option)).status_code == 200
+    return job_id, option
+
+
+def _cancelled_nurmijarvi(client: TestClient) -> int:
+    record_laura_absence(client)
+    job_id = _nurmijarvi(client)
+    assert _cancel(client, job_id).status_code == 200
+    return job_id
+
+
+def test_ac21_reschedule_to_regular_customer_draft_only(client: TestClient) -> None:
+    job_id, option = _moved_nurmijarvi(client)
+    assert option["is_regular_cleaner"] is True
+
+    drafts = _drafts(client, job_id)
+
+    text = rescheduled_customer_message(_visit(client, job_id), scenario.LAURA_NAME, True)
+    assert drafts == [("CUSTOMER", _customer_id(client, job_id), text)]
+    assert "ke 9.12.2026 klo 13.00" in text and "to 10.12.2026 klo 14.00" in text
+
+
+def test_ac21_reschedule_to_substitute_two_drafts(client: TestClient) -> None:
+    job_id, option = _moved_nurmijarvi(client, option_index=2)
+    assert option["is_regular_cleaner"] is False
+    visit = _visit(client, job_id)
+
+    drafts = _drafts(client, job_id)
+
+    assert drafts == [
+        (
+            "CUSTOMER",
+            _customer_id(client, job_id),
+            rescheduled_customer_message(visit, option["cleaner_name"], False),
+        ),
+        ("CLEANER", option["cleaner_id"], cleaner_message(visit, office_area=OFFICE_AREA)),
+    ]
+    assert f"sijaisena {option['cleaner_name']}" in drafts[0][2]
+
+
+def test_ac22_cancel_customer_draft_only(client: TestClient) -> None:
+    job_id = _cancelled_nurmijarvi(client)
+
+    drafts = _drafts(client, job_id)
+
+    text = cancelled_customer_message(_visit(client, job_id))
+    assert drafts == [("CUSTOMER", _customer_id(client, job_id), text)]
+    assert "ke 9.12.2026 klo 13.00" in text
+
+
+def _notifications(client: TestClient) -> list[tuple[int, str, int, str]]:
+    with app_session(client) as session:
+        return [
+            (n.job_id, n.recipient_type, n.recipient_id, n.message)
+            for n in session.scalars(select(Notification).order_by(Notification.id))
+        ]
+
+
+@pytest.mark.parametrize("action", ["reschedule", "cancel"])
+def test_ac23_send_rescheduled_and_cancelled_messages(client: TestClient, action: str) -> None:
+    if action == "reschedule":
+        job_id, _ = _moved_nurmijarvi(client, option_index=2)
+    else:
+        job_id = _cancelled_nurmijarvi(client)
+    drafts = _drafts(client, job_id)
+
+    response = client.post(f"/api/jobs/{job_id}/messages")
+
+    assert response.status_code == 201, response.text
+    assert _notifications(client) == [(job_id, *draft) for draft in drafts]
+    again = client.post(f"/api/jobs/{job_id}/messages")
+    _assert_error(again, 409, "MESSAGES_ALREADY_SENT")
+    assert len(_notifications(client)) == len(drafts)
+
+
+def test_ac23_sender_can_be_replaced(client: TestClient, recording: RecordingSender) -> None:
+    job_id = _cancelled_nurmijarvi(client)
+
+    response = client.post(f"/api/jobs/{job_id}/messages")
+
+    assert response.status_code == 201, response.text
+    assert [(m.job_id, m.recipient_type, m.text) for m in recording.sent] == [
+        (job_id, RecipientType(m["recipient_type"]), m["text"]) for m in response.json()["messages"]
+    ]
+    assert _notifications(client) == []
+
+
+@pytest.mark.parametrize("method", ["GET", "POST"])
+@pytest.mark.parametrize("status", [JobStatus.NEEDS_ACTION, JobStatus.SCHEDULED])
+def test_ac24_messages_need_message_status(
+    client: TestClient, method: str, status: JobStatus
+) -> None:
+    if status == JobStatus.NEEDS_ACTION:
+        record_laura_absence(client)
+    job_id = _nurmijarvi(client)
+    before = _snapshot(client)
+
+    response = client.request(method, f"/api/jobs/{job_id}/messages")
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "code": "JOB_HAS_NO_MESSAGES",
+        "detail": "Keikalla ei ole lähetettäviä viestejä.",
+    }
+    assert _snapshot(client) == before
+
+
+@pytest.mark.parametrize("action", ["reschedule", "cancel"])
+def test_ac25_reschedule_and_cancel_reset_messages_sent(client: TestClient, action: str) -> None:
+    record_laura_absence(client)
+    job_id = job_by_customer(client, scenario.LAUTTASAARI_CUSTOMER_NAME, TUESDAY)
+    sari_id = cleaner_by_name(client, scenario.SARI_NAME)
+    assigned = client.post(f"/api/jobs/{job_id}/assign", json={"cleaner_id": sari_id})
+    assert assigned.status_code == 200, assigned.text
+    assert client.post(f"/api/jobs/{job_id}/messages").status_code == 201
+    absence = client.post(
+        "/api/absences",
+        json={"cleaner_id": sari_id, "start_date": "2026-12-08", "end_date": "2026-12-08"},
+    )
+    assert absence.status_code == 201, absence.text
+    with app_session(client) as session:
+        job = session.get(Job, job_id)
+        assert job.status == JobStatus.NEEDS_ACTION
+        assert job.messages_sent_at is not None
+
+    if action == "reschedule":
+        response = _reschedule(client, job_id, _request(_first_option(client, job_id)))
+    else:
+        response = _cancel(client, job_id)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["messages_sent_at"] is None
+    assert client.post(f"/api/jobs/{job_id}/messages").status_code == 201

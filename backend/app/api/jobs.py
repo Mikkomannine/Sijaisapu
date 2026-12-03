@@ -37,7 +37,7 @@ _STATUS_BY_CODE: dict[JobErrorCode, int] = {
     JobErrorCode.KEY_NOT_AVAILABLE: 422,
     JobErrorCode.DOOR_CONFIRMATION_REQUIRED: 422,
     JobErrorCode.DOOR_CONFIRMATION_NOT_REQUIRED: 422,
-    JobErrorCode.JOB_NOT_REASSIGNED: 409,
+    JobErrorCode.JOB_HAS_NO_MESSAGES: 409,
     JobErrorCode.MESSAGES_ALREADY_SENT: 409,
     # The request names an option that is not one now (spec 005 AC-15, P-024).
     JobErrorCode.RESCHEDULE_OPTION_NOT_AVAILABLE: 409,
@@ -120,7 +120,10 @@ def get_notification_sender(db: Annotated[Session, Depends(get_db)]) -> Notifica
 
 _MESSAGES_ERRORS: dict[int | str, dict[str, Any]] = {
     **_NOT_FOUND,
-    409: {"model": JobErrorResponse, "description": "JOB_NOT_REASSIGNED"},
+    409: {
+        "model": JobErrorResponse,
+        "description": "JOB_HAS_NO_MESSAGES (not REASSIGNED, RESCHEDULED or CANCELLED_COMPANY)",
+    },
 }
 
 
@@ -144,7 +147,7 @@ def read_job_messages(
         **_NOT_FOUND,
         409: {
             "model": JobErrorResponse,
-            "description": "JOB_NOT_REASSIGNED or MESSAGES_ALREADY_SENT",
+            "description": "JOB_HAS_NO_MESSAGES or MESSAGES_ALREADY_SENT",
         },
     },
 )

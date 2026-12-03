@@ -439,7 +439,7 @@
             }
           },
           "409": {
-            "description": "JOB_NOT_REASSIGNED",
+            "description": "JOB_HAS_NO_MESSAGES (not REASSIGNED, RESCHEDULED or CANCELLED_COMPANY)",
             "content": {
               "application/json": {
                 "schema": {
@@ -500,7 +500,7 @@
             }
           },
           "409": {
-            "description": "JOB_NOT_REASSIGNED or MESSAGES_ALREADY_SENT",
+            "description": "JOB_HAS_NO_MESSAGES or MESSAGES_ALREADY_SENT",
             "content": {
               "application/json": {
                 "schema": {
@@ -1687,7 +1687,7 @@
           "KEY_NOT_AVAILABLE",
           "DOOR_CONFIRMATION_REQUIRED",
           "DOOR_CONFIRMATION_NOT_REQUIRED",
-          "JOB_NOT_REASSIGNED",
+          "JOB_HAS_NO_MESSAGES",
           "MESSAGES_ALREADY_SENT",
           "RESCHEDULE_OPTION_NOT_AVAILABLE"
         ],

@@ -386,7 +386,7 @@ def test_ac22_rejected_action_logs_nothing(client: TestClient) -> None:
 
     assert [(r.status_code, r.json()["code"]) for r in rejected] == [
         (422, "DOOR_CONFIRMATION_REQUIRED"),
-        (409, "JOB_NOT_REASSIGNED"),
+        (409, "JOB_HAS_NO_MESSAGES"),
         (409, "MESSAGES_ALREADY_SENT"),
         (422, "DOOR_CONFIRMATION_NOT_REQUIRED"),
     ]

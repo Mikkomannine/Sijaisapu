@@ -688,7 +688,7 @@ export interface components {
          * JobErrorCode
          * @enum {string}
          */
-        JobErrorCode: "JOB_NOT_FOUND" | "JOB_NOT_ACTIONABLE" | "CLEANER_NOT_FOUND" | "CLEANER_INACTIVE" | "CLEANER_ALREADY_ASSIGNED" | "CANDIDATE_NOT_AVAILABLE" | "KEY_NOT_AVAILABLE" | "DOOR_CONFIRMATION_REQUIRED" | "DOOR_CONFIRMATION_NOT_REQUIRED" | "JOB_NOT_REASSIGNED" | "MESSAGES_ALREADY_SENT" | "RESCHEDULE_OPTION_NOT_AVAILABLE";
+        JobErrorCode: "JOB_NOT_FOUND" | "JOB_NOT_ACTIONABLE" | "CLEANER_NOT_FOUND" | "CLEANER_INACTIVE" | "CLEANER_ALREADY_ASSIGNED" | "CANDIDATE_NOT_AVAILABLE" | "KEY_NOT_AVAILABLE" | "DOOR_CONFIRMATION_REQUIRED" | "DOOR_CONFIRMATION_NOT_REQUIRED" | "JOB_HAS_NO_MESSAGES" | "MESSAGES_ALREADY_SENT" | "RESCHEDULE_OPTION_NOT_AVAILABLE";
         /**
          * JobErrorResponse
          * @description Business error of a job action (P-024).
@@ -1240,7 +1240,7 @@ export interface operations {
                     "application/json": components["schemas"]["JobErrorResponse"];
                 };
             };
-            /** @description JOB_NOT_REASSIGNED */
+            /** @description JOB_HAS_NO_MESSAGES (not REASSIGNED, RESCHEDULED or CANCELLED_COMPANY) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1289,7 +1289,7 @@ export interface operations {
                     "application/json": components["schemas"]["JobErrorResponse"];
                 };
             };
-            /** @description JOB_NOT_REASSIGNED or MESSAGES_ALREADY_SENT */
+            /** @description JOB_HAS_NO_MESSAGES or MESSAGES_ALREADY_SENT */
             409: {
                 headers: {
                     [name: string]: unknown;

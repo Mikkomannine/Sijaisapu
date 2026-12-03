@@ -117,8 +117,8 @@ def test_ac17_messages_need_reassigned_job(client: TestClient, method: str) -> N
 
     assert response.status_code == 409
     assert response.json() == {
-        "code": "JOB_NOT_REASSIGNED",
-        "detail": "Keikalle ei ole vahvistettu sijaista.",
+        "code": "JOB_HAS_NO_MESSAGES",  # spec 005, M-2
+        "detail": "Keikalla ei ole lähetettäviä viestejä.",
     }
     assert _snapshot(client) == before
 
