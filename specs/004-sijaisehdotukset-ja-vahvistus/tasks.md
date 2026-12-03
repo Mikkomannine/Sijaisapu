@@ -261,7 +261,15 @@ Huomioita:
   - Tiedostot: `frontend/src/components/LogTabs.tsx` (uusi), `frontend/src/App.tsx`
   - Tarkistus: `npm run check` menee läpi. Käsin `npm run dev`: tyhjät lokit näyttävät tyhjät tekstit. Poissaolon kirjaus ja "Nollaa demo" näkyvät tapahtumalokissa heti ilman sivun uudelleenlatausta. Kun Sari vahvistetaan ja viestit lähetetään `/docs`-sivulta, rivit näkyvät sivun uudelleenlatauksen jälkeen uusin ensin (kohdan 7 lokit).
 
-- [ ] **T13 – Sijaispaneeli: keikan avaus, ehdokkaat ja karsitut** · AC: AC-25, AC-26 · Koko: M
+- [x] **T13 – Sijaispaneeli: keikan avaus, ehdokkaat ja karsitut** · AC: AC-25, AC-26 · Koko: M
+  - *Toteutettu 2026-12-03.* Tiedostot: `frontend/src/components/WorkQueue.tsx`, `frontend/src/App.tsx`, `frontend/src/components/CandidateCard.tsx` (uusi) ja `frontend/src/components/SubstitutePanel.tsx` (uusi).
+  - Työjonon kortti on `<button>`. Sen sisältö on vaihdettu `<span>`-elementeiksi, koska `<div>` ja `<p>` eivät ole sallittuja painikkeen sisällä. Ulkoasu ei muuttunut.
+  - Muissa tiloissa "‹ Työjono" näkyy vain kerran, paneelin yläosassa.
+  - Käsitarkistus (`npm run dev` ja Claude in Chrome):
+    - Kohta 1: Lauttasaari avautuu, sarake levenee ja Sari T. näkyy (71 p, "Käynyt kohteessa 3 kertaa"). Sopivia on vain yksi, joten "Näytä kaikki sopivat" tarkistettiin keikalla Koti Vainio ke 9.12. Olli S.:n poissaolon jälkeen: kolme korttia ja "Näytä kaikki sopivat (4)", jossa Elina V. Karsitut (7) avautuivat syineen. Ristiriita on kirjattu muutosehdotukseksi M-5.
+    - Kohta 5: Nurmijärvellä näkyvät "Sopivaa sijaista ei löytynyt." ja karsitut (11) auki syineen.
+    - Kohta 7 (paneeli): nollaus paneelin ollessa auki → "Keikka ei ole työjonossa." ja tila Suunniteltu.
+  - Tulokset: `npm run check` exit 0 (lint, tsc, types:check ja 389 passed).
   - Sisältö:
     - `WorkQueue.tsx`: kortit ovat painikkeita (`onOpenJob`, hover- ja fokustyyli, `aria-label`)
     - `App.tsx`: `selectedJobId`, oikean sarakkeen sisältö (`WorkQueue` tai `SubstitutePanel key={selectedJobId}`) ja leveys (20rem tai 28rem)

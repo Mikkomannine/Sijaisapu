@@ -2,32 +2,41 @@ import { type JobSummary, useQueue } from '../api/hooks'
 import { formatClock, formatShortDay } from '../format'
 import { ACCESS_TYPE_LABELS, STATUS_COLORS, STATUS_LABELS } from '../labels'
 
-function QueueCard({ job }: { job: JobSummary }) {
+// The card is a button, so its content uses spans only (phrasing content).
+function QueueCard({ job, onOpen }: { job: JobSummary; onOpen: () => void }) {
   return (
-    <li className="space-y-1 rounded-md border border-slate-200 p-3 text-sm">
-      <div className="flex items-start justify-between gap-2">
-        <span className="font-semibold text-slate-900">{job.customer_name}</span>
-        <span
-          className={`shrink-0 rounded border-l-4 px-1.5 py-0.5 text-xs font-medium ${STATUS_COLORS[job.status]}`}
-        >
-          {STATUS_LABELS[job.status]}
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`Avaa keikka ${job.customer_name} ${formatShortDay(job.date)} klo ${formatClock(job.start_time)}`}
+        className="block w-full space-y-1 rounded-md border border-slate-200 p-3 text-left text-sm hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+      >
+        <span className="flex items-start justify-between gap-2">
+          <span className="font-semibold text-slate-900">{job.customer_name}</span>
+          <span
+            className={`shrink-0 rounded border-l-4 px-1.5 py-0.5 text-xs font-medium ${STATUS_COLORS[job.status]}`}
+          >
+            {STATUS_LABELS[job.status]}
+          </span>
         </span>
-      </div>
-      <p className="text-slate-800">
-        {formatShortDay(job.date)} klo {formatClock(job.start_time)}–{formatClock(job.end_time)}
-      </p>
-      <p className="text-slate-600">
-        {job.area}, {job.municipality} · {ACCESS_TYPE_LABELS[job.access_type]}
-      </p>
-      {job.assigned_cleaner_name && (
-        <p className="text-slate-600">Poissa: {job.assigned_cleaner_name}</p>
-      )}
+        <span className="block text-slate-800">
+          {formatShortDay(job.date)} klo {formatClock(job.start_time)}–{formatClock(job.end_time)}
+        </span>
+        <span className="block text-slate-600">
+          {job.area}, {job.municipality} · {ACCESS_TYPE_LABELS[job.access_type]}
+        </span>
+        {job.assigned_cleaner_name && (
+          <span className="block text-slate-600">Poissa: {job.assigned_cleaner_name}</span>
+        )}
+      </button>
     </li>
   )
 }
 
-// Jobs that need action, earliest first as the API returns them. Cards open in spec 004.
-export function WorkQueue() {
+// Jobs that need action, earliest first as the API returns them. A card opens the substitute
+// panel of the job.
+export function WorkQueue({ onOpenJob }: { onOpenJob: (jobId: number) => void }) {
   const queue = useQueue()
 
   let body
@@ -53,7 +62,7 @@ export function WorkQueue() {
     body = (
       <ul className="space-y-2">
         {queue.data.map((job) => (
-          <QueueCard key={job.id} job={job} />
+          <QueueCard key={job.id} job={job} onOpen={() => onOpenJob(job.id)} />
         ))}
       </ul>
     )

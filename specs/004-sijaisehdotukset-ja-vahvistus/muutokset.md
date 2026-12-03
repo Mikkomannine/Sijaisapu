@@ -51,3 +51,13 @@ Specin 001 AC-1 (loki on tyhjä käynnistyksen jälkeen) ei muutu, koska käynni
 **Vaikutus:** yksi rivi testissä `backend/tests/test_api_absences.py`. Tiedosto lisätään T4:n muutettaviin tiedostoihin. Specin 003 kriteerit ja tuotantokoodi eivät muutu.
 
 **Päätös:** Hyväksytty. Testi sallii muutoksen myös taulussa `audit_event`, ja `test_api_absences.py` muutetaan T4:ssä (kehittäjän päätös 2026-12-02, M-4).
+
+## M-5 Tarkistuslistan kohta 1 ei vastaa esimerkkidataa (T13, 2026-12-03)
+
+**Havainto:** designin käsin tehtävän tarkistuslistan kohdan 1 mukaan Lauttasaaren paneelissa näkyy "kolme ehdokasta palkkeineen", ja "Näytä kaikki sopivat (n)" avautuu. Lauran poissaolon jälkeen Lauttasaaressa on kuitenkin vain yksi sopiva ehdokas (Sari T., 71 p) ja 10 karsittua. Sama koskee kaikkia neljää jonon keikkaa: Leppävaarassa on 1 sopiva (Marko N.), Keravalla 1 (Ville E.) ja Nurmijärvellä 0. Backendin testit vahvistavat datan, ja specin AC-24:n pääpolku olettaa samaa. Kohtaa 1 ei siis voi tarkistaa sellaisenaan, eikä "Näytä kaikki sopivat (n)" näy Lauran skenaariossa lainkaan.
+
+**Ehdotus:** kohdan 1 teksti: "Avaa Lauttasaari jonosta → paneeli korvaa jonon, ja sarake levenee. Sari näkyy ainoana sopivana palkkeineen ("Käynyt kohteessa 3 kertaa"), ja "Näytä karsitut (10)" avautuu." Lisäksi uusi kohta "Näytä kaikki sopivat (n)" -kohdalle: "Kirjaa Olli S.:n poissaolo ke 9.12. ja avaa Koti Vainio (ke 9.12. klo 8.30) → kolme parasta korttina ja "Näytä kaikki sopivat (4)", jossa neljäs (Elina V.)."
+
+**Vaikutus:** vain designin tarkistuslista. Toteutus ja kriteerit eivät muutu. T13:ssa molemmat kohdat tarkistettiin ehdotetulla tavalla.
+
+**Päätös:** (kehittäjä)

@@ -4,6 +4,7 @@ import { useHealth, useMeta } from './api/hooks'
 import { DayView } from './components/DayView'
 import { LogTabs } from './components/LogTabs'
 import { ResetDemoButton } from './components/ResetDemoButton'
+import { SubstitutePanel } from './components/SubstitutePanel'
 import { WorkQueue } from './components/WorkQueue'
 import { formatDemoDate } from './format'
 
@@ -78,16 +79,34 @@ function ServerStatusCard() {
 function App() {
   // null shows the demo date; the day view's buttons then set the previous or next workday.
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  // Job whose substitute panel replaces the work queue; null shows the queue.
+  const [selectedJobId, setSelectedJobId] = useState<number | null>(null)
 
   return (
     <main className="mx-auto max-w-7xl space-y-4 p-6">
       <h1 className="text-2xl font-semibold text-slate-900">Sijaisapu</h1>
       <DemoDateBanner />
       {/* Wide screens: day view and queue side by side; the queue keeps a fixed width so that
-          the timeline gets as much room as possible. Narrow screens: queue below. */}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          the timeline gets as much room as possible, and widens for the substitute panel.
+          Narrow screens: queue or panel below. */}
+      <div
+        className={`grid items-start gap-4 ${
+          selectedJobId === null
+            ? 'lg:grid-cols-[minmax(0,1fr)_20rem]'
+            : 'lg:grid-cols-[minmax(0,1fr)_28rem]'
+        }`}
+      >
         <DayView date={selectedDate} onDateChange={setSelectedDate} />
-        <WorkQueue />
+        {selectedJobId === null ? (
+          <WorkQueue onOpenJob={setSelectedJobId} />
+        ) : (
+          // The key clears the panel's state when another job is opened.
+          <SubstitutePanel
+            key={selectedJobId}
+            jobId={selectedJobId}
+            onClose={() => setSelectedJobId(null)}
+          />
+        )}
       </div>
       <LogTabs />
       <ServerStatusCard />
