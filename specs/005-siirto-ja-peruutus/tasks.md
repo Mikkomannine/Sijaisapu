@@ -56,7 +56,8 @@ Huomioita:
 
 ### Domain
 
-- [ ] **T3 – Siirretty keikka varaa ajan ja siirtyy poissaolossa jonoon (M-1, M-3)** · AC: AC-3 (M-1), M-3 · Koko: S
+- [x] **T3 – Siirretty keikka varaa ajan ja siirtyy poissaolossa jonoon (M-1, M-3)** · AC: AC-3 (M-1), M-3 · Koko: S
+  - *Toteutettu 2026-12-03.* Tiedostot: `backend/app/domain/feasibility.py` (`_BUSY_STATUSES` + `RESCHEDULED`), `backend/app/domain/absences.py` (`AFFECTED_STATUSES` + `RESCHEDULED`), `backend/tests/test_feasibility.py`, `backend/tests/test_absence_rules.py` ja `backend/tests/test_api_absences.py`. Uudet testit: `test_rescheduled_job_is_busy`, `test_absence_affects_rescheduled_job` (4 tilaa) ja `test_api_absence_moves_rescheduled_job_to_queue` (Lauran torstain keikka `RESCHEDULED`-tilaan kantaan, poissaolo to 10.12. → `NEEDS_ACTION`, tekijä säilyy). Vanhan säännön lukinneet testit päivitettiin M-1:n ja M-3:n mukaan: `test_candidate_day_filters_status_and_target` (id 5 mukana), `test_ac2_is_affected_by_absence` (odotettu joukko), `test_ac3_jobs_in_other_statuses_unchanged` (`RESCHEDULED` pois parametreista) ja `test_ac2_affected_statuses_are_scheduled_and_reassigned`, joka nimettiin muotoon `test_ac2_affected_statuses_are_scheduled_reassigned_and_rescheduled`. 7 testiä kaatui ennen toteutusta. 140 passed (kolme tiedostoa). `npm run check` exit 0 (398 passed).
   - Sisältö:
     - `domain/feasibility.py`: `_BUSY_STATUSES` saa arvon `RESCHEDULED` (M-1).
     - `domain/absences.py`: `AFFECTED_STATUSES` saa arvon `RESCHEDULED` (M-3).

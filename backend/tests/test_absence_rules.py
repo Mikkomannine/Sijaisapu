@@ -25,8 +25,11 @@ SAT_12 = date(2026, 12, 12)
 SUN_13 = date(2026, 12, 13)
 
 
-def test_ac2_affected_statuses_are_scheduled_and_reassigned() -> None:
-    assert AFFECTED_STATUSES == frozenset({JobStatus.SCHEDULED, JobStatus.REASSIGNED})
+def test_ac2_affected_statuses_are_scheduled_reassigned_and_rescheduled() -> None:
+    # Spec 005 M-3 added RESCHEDULED.
+    assert AFFECTED_STATUSES == frozenset(
+        {JobStatus.SCHEDULED, JobStatus.REASSIGNED, JobStatus.RESCHEDULED}
+    )
 
 
 @pytest.mark.parametrize("status", list(JobStatus))
@@ -40,9 +43,27 @@ def test_ac2_affected_statuses_are_scheduled_and_reassigned() -> None:
     ],
 )
 def test_ac2_is_affected_by_absence(status: JobStatus, job_date: date, in_range: bool) -> None:
-    expected = in_range and status in (JobStatus.SCHEDULED, JobStatus.REASSIGNED)
+    expected = in_range and status in (
+        JobStatus.SCHEDULED,
+        JobStatus.REASSIGNED,
+        JobStatus.RESCHEDULED,
+    )
 
     assert is_affected_by_absence(status, job_date, TUE_8, WED_9) is expected
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        (JobStatus.RESCHEDULED, True),
+        (JobStatus.SCHEDULED, True),
+        (JobStatus.CANCELLED_COMPANY, False),
+        (JobStatus.DONE, False),
+    ],
+)
+def test_absence_affects_rescheduled_job(status: JobStatus, expected: bool) -> None:
+    """Spec 005 M-3: a rescheduled job goes to the queue like the cleaner's other jobs."""
+    assert is_affected_by_absence(status, THU_10, THU_10, THU_10) is expected
 
 
 @pytest.mark.parametrize(

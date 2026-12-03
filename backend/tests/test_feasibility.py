@@ -68,7 +68,20 @@ def test_candidate_day_filters_status_and_target() -> None:
 
     day = candidate_day(day_jobs, 2, TARGET_JOB_ID)
 
-    assert [job.job_id for job in day] == [2, 1]
+    # M-1: a rescheduled job (5, 13.00 like job 1) is busy as well.
+    assert [job.job_id for job in day] == [2, 1, 5]
+
+
+def test_rescheduled_job_is_busy() -> None:
+    """Spec 005 M-1: a job moved to the cleaner reserves the time."""
+    day_jobs = (
+        day_job(1, assigned_cleaner_id=2, status=JobStatus.RESCHEDULED, start_time=time(12, 30)),
+        day_job(TARGET_JOB_ID, assigned_cleaner_id=2, status=JobStatus.SCHEDULED),
+    )
+
+    day = candidate_day(day_jobs, 2, TARGET_JOB_ID)
+
+    assert [(job.job_id, job.status) for job in day] == [(1, JobStatus.RESCHEDULED)]
 
 
 @pytest.mark.parametrize(

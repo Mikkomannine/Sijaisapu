@@ -153,6 +153,29 @@ def test_ac2_reassigned_job_is_affected(client: TestClient) -> None:
         assert session.get(Job, job_id).status == JobStatus.NEEDS_ACTION
 
 
+def test_api_absence_moves_rescheduled_job_to_queue(client: TestClient) -> None:
+    """Spec 005 M-3. The job is set to RESCHEDULED directly, as there is no move API yet."""
+    laura_id = _cleaner_id(client, scenario.LAURA_NAME)
+    with _session(client) as session:
+        job = session.scalars(
+            select(Job)
+            .where(Job.assigned_cleaner_id == laura_id, Job.date == THURSDAY)
+            .order_by(Job.start_time)
+            .limit(1)
+        ).one()
+        job_id = job.id
+        session.execute(update(Job).where(Job.id == job_id).values(status=JobStatus.RESCHEDULED))
+        session.commit()
+
+    response = _post(client, laura_id, THURSDAY, THURSDAY)
+
+    assert response.status_code == 201
+    assert job_id in [j["id"] for j in response.json()["affected_jobs"]]
+    with _session(client) as session:
+        job = session.get(Job, job_id)
+        assert (job.status, job.assigned_cleaner_id) == (JobStatus.NEEDS_ACTION, laura_id)
+
+
 def test_ac3_other_jobs_unchanged(client: TestClient) -> None:
     laura_id = _cleaner_id(client, scenario.LAURA_NAME)
     before = _snapshot(client)
@@ -187,7 +210,6 @@ def test_ac3_other_jobs_unchanged(client: TestClient) -> None:
     [
         JobStatus.DONE,
         JobStatus.CANCELLED_COMPANY,
-        JobStatus.RESCHEDULED,
         JobStatus.NEEDS_ACTION,
     ],
 )

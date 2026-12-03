@@ -15,8 +15,9 @@ class AbsenceErrorCode(StrEnum):
     ABSENCE_OVERLAP = "ABSENCE_OVERLAP"
 
 
-# A confirmed substitute who falls ill also sends the job back to the queue (AC-2, assumption).
-AFFECTED_STATUSES = frozenset({JobStatus.SCHEDULED, JobStatus.REASSIGNED})
+# A confirmed substitute who falls ill also sends the job back to the queue (AC-2, assumption),
+# and so does the cleaner of a rescheduled job (spec 005, M-3).
+AFFECTED_STATUSES = frozenset({JobStatus.SCHEDULED, JobStatus.REASSIGNED, JobStatus.RESCHEDULED})
 
 
 def is_affected_by_absence(status: JobStatus, job_date: date, start: date, end: date) -> bool:

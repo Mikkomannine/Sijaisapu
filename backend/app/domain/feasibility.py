@@ -19,8 +19,9 @@ from app.domain.selection_models import (
 from app.domain.texts import format_clock, format_duration
 from app.domain.travel import Point, TravelEstimator
 
-# Statuses that keep the cleaner busy on the day.
-_BUSY_STATUSES = (JobStatus.SCHEDULED, JobStatus.REASSIGNED)
+# Statuses that keep the cleaner busy on the day. A rescheduled job reserves the time too
+# (spec 005, M-1).
+_BUSY_STATUSES = (JobStatus.SCHEDULED, JobStatus.REASSIGNED, JobStatus.RESCHEDULED)
 
 
 def to_minutes(value: time) -> int:
