@@ -246,7 +246,15 @@ Huomioita:
   - Tiedostot: `frontend/src/api/hooks.ts`, `frontend/src/format.ts`, `frontend/src/labels.ts`
   - Tarkistus: `npm run check` menee läpi.
 
-- [ ] **T12 – Viesti- ja tapahtumaloki välilehtinä** · AC: AC-30 · Koko: S
+- [x] **T12 – Viesti- ja tapahtumaloki välilehtinä** · AC: AC-30 · Koko: S
+  - *Toteutettu 2026-12-03.* Tiedostot: `frontend/src/components/LogTabs.tsx` (uusi) ja `frontend/src/App.tsx`.
+  - `LogTabs`: välilehdet `role="tablist"`/`"tab"`/`"tabpanel"`, `aria-selected` ja `aria-controls`, oletuksena viestiloki. Lukumäärä näkyy muodossa "(–)", kunnes tiedot on haettu. Yhteinen `LogBody` hoitaa lataus-, virhe- ("Yritä uudelleen") ja tyhjät tilat.
+  - Käsitarkistus (`npm run dev` ja Claude in Chrome):
+    - Käynnistyksen jälkeen näkyivät "Ei lähetettyjä viestejä." ja "Ei tapahtumia.".
+    - "Nollaa demo" näkyi heti: "Tapahtumaloki (1)".
+    - Lauran poissaolo ti 8.12.–ke 9.12. dialogista näkyi heti: "Tapahtumaloki (2)".
+    - Sarin vahvistus ja viestien lähetys tehtiin curlilla API:n kautta. Uudelleenlatauksen jälkeen viestilokissa oli 2 riviä (Sari ensin, sitten Koti Saarela, Demo-merkki ja tekstit riveittäin) ja tapahtumalokissa 4 riviä uusin ensin. Ajat näkyivät Helsingin ajassa (06.01Z → klo 8.01).
+  - Tulokset: `npm run check` exit 0 (lint, tsc, types:check ja 389 passed).
   - Sisältö:
     - `LogTabs.tsx`: välilehdet "Viestiloki (n)" ja "Tapahtumaloki (n)" (`role="tablist"`, `aria-selected`, oletuksena viestiloki), rivit designin mukaan, tyhjät tekstit "Ei lähetettyjä viestejä." ja "Ei tapahtumia." sekä lataus- ja virhetilat
     - `App.tsx`: `LogTabs` ruudukon alle ja palvelimen tila -kortin yläpuolelle.

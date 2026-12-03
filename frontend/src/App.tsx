@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ApiError } from './api/client'
 import { useHealth, useMeta } from './api/hooks'
 import { DayView } from './components/DayView'
+import { LogTabs } from './components/LogTabs'
 import { ResetDemoButton } from './components/ResetDemoButton'
 import { WorkQueue } from './components/WorkQueue'
 import { formatDemoDate } from './format'
@@ -88,6 +89,7 @@ function App() {
         <DayView date={selectedDate} onDateChange={setSelectedDate} />
         <WorkQueue />
       </div>
+      <LogTabs />
       <ServerStatusCard />
     </main>
   )
