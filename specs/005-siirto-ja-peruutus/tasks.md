@@ -69,7 +69,8 @@ Huomioita:
   - Tiedostot: `backend/app/domain/feasibility.py`, `backend/app/domain/absences.py`, `backend/tests/test_feasibility.py`, `backend/tests/test_absence_rules.py`, `backend/tests/test_api_absences.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_feasibility.py tests/test_absence_rules.py tests/test_api_absences.py` ja `npm run check` menevät läpi.
 
-- [ ] **T4 – Siirron hakuväli (domain)** · AC: AC-1, AC-2, AC-9 (avoin poissaolo) (yksikkö) · Koko: S
+- [x] **T4 – Siirron hakuväli (domain)** · AC: AC-1, AC-2, AC-9 (avoin poissaolo) (yksikkö) · Koko: S
+  - *Toteutettu 2026-12-03.* Tiedostot: `backend/app/domain/rescheduling.py` (uusi: `RescheduleConfig`, `RescheduleInput`, `DateWindow`, `RescheduleOption`, `RescheduleResult` ja `reschedule_window`), `backend/tests/domain_builders.py` (`reschedule_input`, oletuksena vakiosiivooja id 1 vapain päivin) ja `backend/tests/test_rescheduling.py` (uusi). Testit: `test_ac1_window_starts_on_weekday_after_absence`, `test_ac1_window_end` (5 tapausta), `test_ac1_horizon_relative_to_today_and_configurable`, `test_ac1_default_horizon_matches_plan_end`, `test_ac2_window_after_job_date_when_regular_not_absent` (ke → to, pe → ma ja toisen siivoojan poissaolo ohitetaan) ja `test_ac9_open_absence_gives_no_window` (avoin poissaolo, poissaolo jakson loppuun sekä alku lopun jälkeen). Testit kaatuivat ensin puuttuvaan moduuliin. 13 passed. `npm run check` exit 0 (411 passed).
   - Sisältö (`domain/rescheduling.py`, uusi):
     - `RescheduleConfig`, `RescheduleInput`, `DateWindow`, `RescheduleOption` ja `RescheduleResult` designin mukaan
     - `reschedule_window(job_date, regular_cleaner_id, absences, next_visit_date, today, data_end, config) -> DateWindow | None`: alku poissaolon loppupäivää tai keikan päivää seuraava arkipäivä, loppu pienin arvoista `today + horizon_days`, `data_end` ja `next_visit_date − 1`, siirto taaksepäin arkipäivään. Avoin poissaolo tai alku > loppu → `None`.

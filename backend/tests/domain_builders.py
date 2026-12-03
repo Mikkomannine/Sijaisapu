@@ -6,6 +6,7 @@ from datetime import date, time
 
 from app.domain.enums import AccessType, JobStatus
 from app.domain.feasibility import Insertion
+from app.domain.rescheduling import RescheduleInput
 from app.domain.selection_models import (
     AbsencePeriod,
     CleanerInfo,
@@ -137,6 +138,38 @@ def selection_input(
         day_jobs=day_jobs,
         past_visits=past_visits,
         absences=absences,
+        office=office,
+    )
+
+
+def reschedule_input(
+    *,
+    job: TargetJob | None = None,
+    preferred_start: time | None = None,
+    regular_cleaner_id: int = 1,
+    cleaners: tuple[CleanerInfo, ...] | None = None,
+    jobs_by_date: Mapping[date, tuple[DayJob, ...]] | None = None,
+    past_visits: tuple[PastVisit, ...] = (),
+    absences: tuple[AbsencePeriod, ...] = (),
+    next_visit_date: date | None = None,
+    today: date = JOB_DAY,
+    data_end: date = date(2026, 12, 18),
+    office: Point = OFFICE,
+) -> RescheduleInput:
+    """Default: the target job of the regular cleaner (id 1), who is active with free days and
+    not absent. The preferred start is the job's start time."""
+    job = job if job is not None else target_job()
+    return RescheduleInput(
+        job=job,
+        preferred_start=preferred_start if preferred_start is not None else job.start_time,
+        regular_cleaner_id=regular_cleaner_id,
+        cleaners=cleaners if cleaners is not None else (cleaner(regular_cleaner_id),),
+        jobs_by_date=jobs_by_date if jobs_by_date is not None else {},
+        past_visits=past_visits,
+        absences=absences,
+        next_visit_date=next_visit_date,
+        today=today,
+        data_end=data_end,
         office=office,
     )
 
