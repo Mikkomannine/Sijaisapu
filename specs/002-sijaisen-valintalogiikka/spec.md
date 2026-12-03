@@ -105,7 +105,7 @@ Skenaariotesteissä Laura K. on poissa ti 8.12. ja ke 9.12.2026, eikä yhtään 
 - Päivän työaika keikkoineen enintään 8 h, luetaan siivoojan tiedoista (lähde: suunnitelman luku 5.1 **(oletus)**). Työaikaan lasketaan vain keikkojen kestot. **(oletus)**
 - Siirtymä enintään 45 min, konfiguroitava (lähde: suunnitelman luku 5.1). Raja koskee vain saapumista kohteeseen, ei siirtymää kohteesta seuraavaan. Seuraavan keikan siirtymä vaikuttaa vain aikatauluehtoon (AC-8). **(oletus)**
 - Ehdokas lähtee kotoa aikaisintaan työpäivänsä alussa. **(oletus)**
-- Ehdokkaan päivän keikoiksi lasketaan hänelle merkityt keikat, jotka ovat tilassa `SCHEDULED` tai `REASSIGNED`, tätä keikkaa lukuun ottamatta. **(oletus)**
+- Ehdokkaan päivän keikoiksi lasketaan hänelle merkityt keikat, jotka ovat tilassa `SCHEDULED`, `REASSIGNED` tai `RESCHEDULED`, tätä keikkaa lukuun ottamatta. **(oletus)** (`RESCHEDULED`: spec 005, M-1)
 - Pisteytyksen painot: Tuttu kohde 30, Siirtymä 25, Täsmällisyys 25, Avain 10, Kuormitus 10. Painot ovat konfiguraatiossa (lähde: suunnitelman luku 5.2).
 - "Tuttu kohde" lasketaan menneistä keikoista, joiden tila on `DONE`, 12 viikon ajalta (lähde: suunnitelman luvut 5.2 ja 6). Porrastus käyntimäärän mukaan (lähde: kehittäjän päätös 2026-12-02). 10 pistettä käynniltä. **(oletus)**
 - Esimerkkidatan historia on 8 viikkoa, joten 12 viikon ikkuna kattaa käytännössä koko historian (spec 001).

@@ -51,7 +51,7 @@ Kriteerit AC-1–AC-10 testataan pytestillä muistinvaraista SQLite-kantaa vaste
 **Esimerkkidata**
 - **AC-5:** Kun esimerkkidata on luotu, niin:
   - siivoojia on 12, ja jokaisen nimi on muotoa "Etunimi S." (etunimi ja sukunimen alkukirjain)
-  - asiakkaita on noin 180, ja asiakkaita on jokaisessa viidessä kunnassa (Helsinki, Espoo, Vantaa, Kerava ja Nurmijärvi)
+  - asiakkaita on 150–180, ja asiakkaita on jokaisessa viidessä kunnassa (Helsinki, Espoo, Vantaa, Kerava ja Nurmijärvi)
   - jokaisen asiakkaan nimi on muotoa "Koti Sukunimi" (keksitty sukunimi)
   - jokaisella asiakkaalla on kunta, keksitty osoite, koordinaatit, sisäänpääsytapa, tiheys (1, 2 tai 4 kertaa kuussa) ja vakiosiivooja
   - jokaisella siivoojalla on kotialueen koordinaatit, työpäivän alku ja loppu sekä päivän enimmäistunnit.

@@ -53,7 +53,7 @@ AC-1–AC-17 testataan pytestillä ja TestClientillä muistinvaraista SQLite-kan
 
 **Poissaolon kirjaus (`POST /api/absences`)**
 - **AC-1:** Kun siivoojalle kirjataan poissaolo alku- ja loppupäivällä, niin tietokantaan tallentuu poissaolo, jossa on vain siivooja, alkupäivä, loppupäivä, kirjausaika ja kirjaaja. Pyyntö ei hyväksy kenttää poissaolon syylle, eikä vastaus sisällä sellaista (P-009).
-- **AC-2:** Kun poissaolo kirjataan, niin jokainen keikka, jonka tekijä on kyseinen siivooja, jonka päivä on alku- ja loppupäivän välillä (molemmat päivät mukaan lukien) ja jonka tila on `SCHEDULED` tai `REASSIGNED`, siirtyy tilaan `NEEDS_ACTION`. Vastaus palauttaa nämä keikat ja niiden määrän. **(oletus: myös `REASSIGNED`, eli sijaiseksi vahvistettu siivooja, joka itse sairastuu)**
+- **AC-2:** Kun poissaolo kirjataan, niin jokainen keikka, jonka tekijä on kyseinen siivooja, jonka päivä on alku- ja loppupäivän välillä (molemmat päivät mukaan lukien) ja jonka tila on `SCHEDULED`, `REASSIGNED` tai `RESCHEDULED`, siirtyy tilaan `NEEDS_ACTION`. Vastaus palauttaa nämä keikat ja niiden määrän. **(oletus: myös `REASSIGNED`, eli sijaiseksi vahvistettu siivooja, joka itse sairastuu. `RESCHEDULED`: spec 005, M-3)**
 - **AC-3:** Kun poissaolo kirjataan, niin muiden siivoojien keikat, saman siivoojan välin ulkopuoliset keikat ja muissa tiloissa olevat keikat (esim. `DONE`) eivät muutu.
 - **AC-4:** Kun keikka siirtyy tilaan `NEEDS_ACTION`, niin sen tekijä ja alkuperäinen tekijä pysyvät ennallaan, ja versionumero kasvaa yhdellä. **(oletus: versionumero kasvaa jokaisessa tilamuutoksessa, jotta spec 007 voi tunnistaa vanhentuneet muutokset)**
 - **AC-5:** Kun loppupäivä on ennen alkupäivää, alkupäivä on ennen demopäivää tai loppupäivä puuttuu, niin kirjaus hylätään virheellä, jonka suomenkielinen viesti kertoo syyn, eikä tietokanta muutu. (Loppupäivä pakollinen: kehittäjän päätös 2026-12-02. Alkupäivä ei voi olla menneisyydessä: **(oletus)**.)
@@ -104,7 +104,7 @@ Suunnitelman poikkeuksista P1–P4 ja P6 eivät kuulu tähän speciin (ks. rajau
 - Loppupäivä on pakollinen. Avoin loppupäivä kuuluu speciin 009 (lähde: kehittäjän päätös 2026-12-02).
 - Poissaolo koskee kokonaisia päiviä, ja alku- ja loppupäivä kuuluvat poissaoloon (lähde: suunnitelman luku 6, spec 002 AC-5).
 - Alkupäivä ei voi olla ennen demopäivää. **(oletus)** Loppupäivälle ei ole ylärajaa. Jos se on keikkojen aikavälin (pe 18.12.) jälkeen, vaikutus koskee vain olemassa olevia keikkoja. **(oletus)**
-- Poissaolo vaikuttaa siivoojan keikkoihin tiloissa `SCHEDULED` ja `REASSIGNED`. Keikat siirtyvät tilaan `NEEDS_ACTION` (lähde: suunnitelman luvut 3 ja 6. `REASSIGNED` **(oletus)**).
+- Poissaolo vaikuttaa siivoojan keikkoihin tiloissa `SCHEDULED`, `REASSIGNED` ja `RESCHEDULED`. Keikat siirtyvät tilaan `NEEDS_ACTION` (lähde: suunnitelman luvut 3 ja 6. `REASSIGNED` **(oletus)**. `RESCHEDULED`: kehittäjän päätös 2026-12-03, spec 005 M-3).
 - Keikan tekijää ei vaihdeta poissaolon kirjauksessa. Tekijä vaihtuu vasta, kun sijainen vahvistetaan (spec 004) (lähde: suunnitelman luku 3 kohta 5). **(oletus)**
 - Päällekkäinen poissaolo samalle siivoojalle estetään (lähde: kehittäjän päätös 2026-12-02).
 - Poissaoloa ei voi perua tai muokata. Korjaus tehdään nollaamalla demo (lähde: kehittäjän päätös 2026-12-02).
