@@ -648,6 +648,79 @@
         }
       }
     },
+    "/api/jobs/{job_id}/reschedule": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Reschedule",
+        "description": "Moves the job to one of its options. The options are checked again with the data of now.\n\nA rejection changes nothing (spec 005 AC-14-AC-17, AC-20).",
+        "operationId": "reschedule_api_jobs__job_id__reschedule_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "JOB_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "JOB_NOT_ACTIONABLE or RESCHEDULE_OPTION_NOT_AVAILABLE (also for an unknown or inactive cleaner). A malformed request (wrong type, unknown field) gets FastAPI's validation error with status 422 and a list detail instead.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/events": {
       "get": {
         "tags": [
@@ -1552,7 +1625,8 @@
           "DOOR_CONFIRMATION_REQUIRED",
           "DOOR_CONFIRMATION_NOT_REQUIRED",
           "JOB_NOT_REASSIGNED",
-          "MESSAGES_ALREADY_SENT"
+          "MESSAGES_ALREADY_SENT",
+          "RESCHEDULE_OPTION_NOT_AVAILABLE"
         ],
         "title": "JobErrorCode"
       },
@@ -1941,6 +2015,33 @@
           "options"
         ],
         "title": "RescheduleOptionsResponse"
+      },
+      "RescheduleRequest": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Start Time"
+          },
+          "cleaner_id": {
+            "type": "integer",
+            "title": "Cleaner Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "start_time",
+          "cleaner_id"
+        ],
+        "title": "RescheduleRequest",
+        "description": "One of the options of GET /jobs/{id}/reschedule-options: day, time and cleaner."
       },
       "ScoreFactorOut": {
         "properties": {

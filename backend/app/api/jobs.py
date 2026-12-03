@@ -17,11 +17,12 @@ from app.schemas.rescheduling import (
     DateWindowOut,
     RescheduleOptionOut,
     RescheduleOptionsResponse,
+    RescheduleRequest,
 )
 from app.services.assignment import assign_substitute, get_candidates, send_door_question
 from app.services.errors import JobError
 from app.services.messages import get_job_messages, send_job_messages
-from app.services.rescheduling import get_reschedule_options
+from app.services.rescheduling import get_reschedule_options, reschedule_job
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -38,6 +39,8 @@ _STATUS_BY_CODE: dict[JobErrorCode, int] = {
     JobErrorCode.DOOR_CONFIRMATION_NOT_REQUIRED: 422,
     JobErrorCode.JOB_NOT_REASSIGNED: 409,
     JobErrorCode.MESSAGES_ALREADY_SENT: 409,
+    # The request names an option that is not one now (spec 005 AC-15, P-024).
+    JobErrorCode.RESCHEDULE_OPTION_NOT_AVAILABLE: 409,
 }
 
 
@@ -224,3 +227,33 @@ def read_reschedule_options(
         ),
         options=[RescheduleOptionOut.model_validate(option) for option in view.options],
     )
+
+
+_RESCHEDULE_ERRORS: dict[int | str, dict[str, Any]] = {
+    **_NOT_FOUND,
+    409: {
+        "model": JobErrorResponse,
+        "description": (
+            "JOB_NOT_ACTIONABLE or RESCHEDULE_OPTION_NOT_AVAILABLE (also for an unknown or "
+            "inactive cleaner). A malformed request (wrong type, unknown field) gets FastAPI's "
+            "validation error with status 422 and a list detail instead."
+        ),
+    },
+}
+
+
+@router.post("/{job_id}/reschedule", response_model=JobDetail, responses=_RESCHEDULE_ERRORS)
+def reschedule(
+    job_id: int, request: RescheduleRequest, db: Annotated[Session, Depends(get_db)]
+) -> JobDetail | JSONResponse:
+    """Moves the job to one of its options. The options are checked again with the data of now.
+
+    A rejection changes nothing (spec 005 AC-14-AC-17, AC-20).
+    """
+    try:
+        job = reschedule_job(
+            db, job_id, request.date, request.start_time, request.cleaner_id, now=_utc_now()
+        )
+    except JobError as error:
+        return _error_response(error)
+    return JobDetail.model_validate(job)

@@ -1,12 +1,14 @@
 """Spec 005: rescheduling and cancelling a job through the API (AC-1, AC-10-AC-27)."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
+from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import update
 
 from app.domain.enums import JobStatus
-from app.models import Job
+from app.models import Cleaner, Job
 from app.seed import scenario
 from app.services.rescheduling import evaluate_reschedule_options
 from tests.helpers import (
@@ -130,3 +132,260 @@ def test_ac13_kerava_options_only_laura(client: TestClient) -> None:
 
     assert options
     assert all(o["cleaner_id"] == laura_id and o["is_regular_cleaner"] for o in options)
+
+
+# Rescheduling POST /api/jobs/{id}/reschedule (AC-14-AC-17, AC-20, AC-26).
+
+
+def _first_option(client: TestClient, job_id: int) -> dict[str, Any]:
+    return _options(client, job_id).json()["options"][0]
+
+
+def _request(option: dict[str, Any], **changes: Any) -> dict[str, Any]:
+    body = {
+        "date": option["date"],
+        "start_time": option["start_time"],
+        "cleaner_id": option["cleaner_id"],
+    }
+    return {**body, **changes}
+
+
+def _reschedule(client: TestClient, job_id: int, body: dict[str, Any]):
+    return client.post(f"/api/jobs/{job_id}/reschedule", json=body)
+
+
+def _assert_error(response, status: int, code: str) -> None:
+    assert response.status_code == status, response.text
+    assert response.json()["code"] == code
+
+
+def _day_jobs(client: TestClient, day: date) -> dict[str, list[int]]:
+    cleaners = client.get("/api/day", params={"date": day.isoformat()}).json()["cleaners"]
+    return {c["name"]: [j["id"] for j in c["jobs"]] for c in cleaners}
+
+
+def _snapshot(client: TestClient) -> dict[str, list[tuple]]:
+    with app_session(client) as session:
+        return snapshot(session)
+
+
+def test_ac14_reschedule_moves_job(client: TestClient) -> None:
+    record_laura_absence(client)
+    job_id = _nurmijarvi(client)
+    laura_id = cleaner_by_name(client, scenario.LAURA_NAME)
+    with app_session(client) as session:
+        before = session.get(Job, job_id)
+        duration, version = before.duration_min, before.version
+    option = _first_option(client, job_id)
+
+    response = _reschedule(client, job_id, _request(option))
+
+    assert response.status_code == 200, response.text
+    job = response.json()
+    assert (job["date"], job["start_time"]) == (option["date"], option["start_time"])
+    assert job["assigned_cleaner_id"] == laura_id == option["cleaner_id"]
+    assert job["status"] == JobStatus.RESCHEDULED
+    assert (job["duration_min"], job["original_cleaner_id"]) == (duration, laura_id)
+    assert job["version"] == version + 1
+    assert job["original_date"] == WEDNESDAY.isoformat()
+    assert job["original_start_time"] == "13:00:00"  # the option moves the time to 14.00
+    assert job_id not in [j["id"] for j in client.get("/api/queue").json()]
+    assert all(job_id not in ids for ids in _day_jobs(client, WEDNESDAY).values())
+    assert job_id in _day_jobs(client, THURSDAY)[scenario.LAURA_NAME]
+
+
+def test_ac15_taken_slot_rejected(client: TestClient) -> None:
+    record_laura_absence(client)
+    job_id = _nurmijarvi(client)
+    laura_id = cleaner_by_name(client, scenario.LAURA_NAME)
+    option = _first_option(client, job_id)
+    with app_session(client) as session:
+        nurmijarvi = session.get(Job, job_id)
+        session.add(
+            Job(
+                customer_id=nurmijarvi.customer_id,
+                date=THURSDAY,
+                start_time=time.fromisoformat(option["start_time"]),
+                duration_min=60,
+                assigned_cleaner_id=laura_id,
+                original_cleaner_id=laura_id,
+                status=JobStatus.SCHEDULED,
+                version=1,
+            )
+        )
+        session.commit()
+    before = _snapshot(client)
+
+    response = _reschedule(client, job_id, _request(option))
+
+    _assert_error(response, 409, "RESCHEDULE_OPTION_NOT_AVAILABLE")
+    assert _snapshot(client) == before
+
+
+def test_ac15_rescheduled_job_blocks_slot(client: TestClient) -> None:
+    """M-1: a job moved to Laura on Thursday keeps her busy there."""
+    record_laura_absence(client)
+    nurmijarvi_id = _nurmijarvi(client)
+    laura_id = cleaner_by_name(client, scenario.LAURA_NAME)
+    stale = _first_option(client, nurmijarvi_id)
+    assert (stale["cleaner_id"], stale["date"]) == (laura_id, THURSDAY.isoformat())
+    kerava_id = _kerava(client)
+    kerava_option = _first_option(client, kerava_id)
+    assert (kerava_option["cleaner_id"], kerava_option["date"]) == (laura_id, THURSDAY.isoformat())
+    assert _reschedule(client, kerava_id, _request(kerava_option)).status_code == 200
+
+    response = _reschedule(client, nurmijarvi_id, _request(stale))
+
+    _assert_error(response, 409, "RESCHEDULE_OPTION_NOT_AVAILABLE")
+    fresh = _options(client, nurmijarvi_id).json()["options"]
+    assert not any(o["cleaner_id"] == laura_id and o["date"] == THURSDAY.isoformat() for o in fresh)
+
+
+def _deactivate(client: TestClient, cleaner_id: int) -> None:
+    with app_session(client) as session:
+        session.get(Cleaner, cleaner_id).active = False
+        session.commit()
+
+
+@pytest.mark.parametrize("case", ["wrong_time", "unknown_cleaner", "inactive_cleaner"])
+def test_ac15_not_an_option_rejected(client: TestClient, case: str) -> None:
+    record_laura_absence(client)
+    job_id = _nurmijarvi(client)
+    option = _first_option(client, job_id)
+    body = _request(option)
+    if case == "wrong_time":
+        body = _request(option, start_time="10:15:00")
+    elif case == "unknown_cleaner":
+        body = _request(option, cleaner_id=999_999)
+    else:
+        _deactivate(client, option["cleaner_id"])
+
+    response = _reschedule(client, job_id, body)
+
+    _assert_error(response, 409, "RESCHEDULE_OPTION_NOT_AVAILABLE")
+    assert response.json()["detail"] == (
+        "Valittu siirtoaika ei ole enää saatavilla. Valitse uusi aika päivitetyistä ehdotuksista."
+    )
+
+
+def test_ac16_reschedule_needs_actionable_job(client: TestClient) -> None:
+    record_laura_absence(client)
+    job_id = _kerava(client)
+    option = _first_option(client, job_id)
+    assert _reschedule(client, job_id, _request(option)).status_code == 200
+    # Next week's Nurmijärvi job is not affected by the absence and stays SCHEDULED.
+    scheduled_id = job_by_customer(client, scenario.NURMIJARVI_CUSTOMER_NAME, NEXT_WEDNESDAY)
+
+    second = _reschedule(client, job_id, _request(option))
+    scheduled = _reschedule(client, scheduled_id, _request(_first_option(client, scheduled_id)))
+
+    _assert_error(second, 409, "JOB_NOT_ACTIONABLE")
+    assert second.json()["detail"] == "Keikka ei ole työjonossa. Päivitä näkymä."
+    _assert_error(scheduled, 409, "JOB_NOT_ACTIONABLE")
+
+
+def test_ac16_unknown_job_is_404(client: TestClient) -> None:
+    body = {"date": "2026-12-10", "start_time": "13:00:00", "cleaner_id": 1}
+
+    _assert_error(_reschedule(client, 999_999, body), 404, "JOB_NOT_FOUND")
+
+
+def _rescheduled_event(client: TestClient) -> dict[str, Any]:
+    [event, absence] = client.get("/api/events").json()
+    assert absence["action"] == "ABSENCE_RECORDED"
+    assert event["action"] == "JOB_RESCHEDULED"
+    return event
+
+
+def test_ac17_reschedule_event_keeps_previous_date_and_time(client: TestClient) -> None:
+    record_laura_absence(client)
+    job_id = _nurmijarvi(client)
+    option = _first_option(client, job_id)
+
+    assert _reschedule(client, job_id, _request(option)).status_code == 200
+
+    details = _rescheduled_event(client)["details"]
+    assert (details["previous_date"], details["previous_start_time"]) == (
+        WEDNESDAY.isoformat(),
+        "13:00:00",
+    )
+    assert (details["date"], details["start_time"]) == (option["date"], option["start_time"])
+
+
+def test_ac26_reschedule_event_details(client: TestClient) -> None:
+    record_laura_absence(client)
+    job_id = _nurmijarvi(client)
+    laura_id = cleaner_by_name(client, scenario.LAURA_NAME)
+    option = _first_option(client, job_id)
+
+    assert _reschedule(client, job_id, _request(option)).status_code == 200
+
+    event = _rescheduled_event(client)
+    assert event["job_id"] == job_id
+    assert event["details"] == {
+        "customer_name": scenario.NURMIJARVI_CUSTOMER_NAME,
+        "area": "Rajamäki",
+        "previous_date": WEDNESDAY.isoformat(),
+        "previous_start_time": "13:00:00",
+        "date": option["date"],
+        "start_time": option["start_time"],
+        "cleaner_id": laura_id,
+        "cleaner_name": scenario.LAURA_NAME,
+        "is_regular_cleaner": True,
+        "previous_cleaner_id": laura_id,
+        "previous_cleaner_name": scenario.LAURA_NAME,
+        "original_cleaner_id": laura_id,
+    }
+    assert event["description"] == (
+        "Siivous siirretty: Koti Nurminen (Rajamäki) ke 9.12.2026 klo 13.00 "
+        "→ to 10.12.2026 klo 14.00, Laura K."
+    )
+
+
+def _case_inactive_cleaner(client: TestClient) -> tuple[int, dict[str, Any]]:
+    job_id = _nurmijarvi(client)
+    option = _first_option(client, job_id)
+    _deactivate(client, option["cleaner_id"])
+    return job_id, _request(option)
+
+
+def _case_wrong_time(client: TestClient) -> tuple[int, dict[str, Any]]:
+    job_id = _nurmijarvi(client)
+    return job_id, _request(_first_option(client, job_id), start_time="10:15:00")
+
+
+def _case_scheduled_job(client: TestClient) -> tuple[int, dict[str, Any]]:
+    job_id = job_by_customer(client, scenario.NURMIJARVI_CUSTOMER_NAME, NEXT_WEDNESDAY)
+    return job_id, _request(_first_option(client, job_id))
+
+
+def _case_unknown_job(client: TestClient) -> tuple[int, dict[str, Any]]:
+    return 999_999, {"date": "2026-12-10", "start_time": "13:00:00", "cleaner_id": 1}
+
+
+@pytest.mark.parametrize(
+    ("setup", "status", "code"),
+    [
+        pytest.param(
+            _case_inactive_cleaner,
+            409,
+            "RESCHEDULE_OPTION_NOT_AVAILABLE",
+            id="ac15_inactive_cleaner",
+        ),
+        pytest.param(_case_wrong_time, 409, "RESCHEDULE_OPTION_NOT_AVAILABLE", id="ac15_time"),
+        pytest.param(_case_scheduled_job, 409, "JOB_NOT_ACTIONABLE", id="ac16_scheduled"),
+        pytest.param(_case_unknown_job, 404, "JOB_NOT_FOUND", id="ac16_unknown"),
+    ],
+)
+def test_ac20_rejected_action_changes_nothing(
+    client: TestClient, setup: Any, status: int, code: str
+) -> None:
+    record_laura_absence(client)
+    job_id, body = setup(client)
+    before = _snapshot(client)
+    assert before["audit_event"]  # the absence event is there to be kept
+
+    response = _reschedule(client, job_id, body)
+
+    _assert_error(response, status, code)
+    assert _snapshot(client) == before  # jobs, notifications and the audit log included

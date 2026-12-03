@@ -196,6 +196,7 @@ def test_job_error_codes() -> None:
         "DOOR_CONFIRMATION_NOT_REQUIRED",
         "JOB_NOT_REASSIGNED",
         "MESSAGES_ALREADY_SENT",
+        "RESCHEDULE_OPTION_NOT_AVAILABLE",
     }
 
 

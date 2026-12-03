@@ -29,3 +29,13 @@ class RescheduleOptionsResponse(BaseModel):
     window: DateWindowOut | None
     # 0-3 options: the regular cleaner's days first, then the others (AC-5).
     options: list[RescheduleOptionOut]
+
+
+class RescheduleRequest(BaseModel):
+    """One of the options of GET /jobs/{id}/reschedule-options: day, time and cleaner."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    date: dt.date
+    start_time: dt.time
+    cleaner_id: int

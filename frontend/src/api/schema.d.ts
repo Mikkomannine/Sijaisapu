@@ -254,6 +254,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reschedule
+         * @description Moves the job to one of its options. The options are checked again with the data of now.
+         *
+         *     A rejection changes nothing (spec 005 AC-14-AC-17, AC-20).
+         */
+        post: operations["reschedule_api_jobs__job_id__reschedule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -644,7 +666,7 @@ export interface components {
          * JobErrorCode
          * @enum {string}
          */
-        JobErrorCode: "JOB_NOT_FOUND" | "JOB_NOT_ACTIONABLE" | "CLEANER_NOT_FOUND" | "CLEANER_INACTIVE" | "CLEANER_ALREADY_ASSIGNED" | "CANDIDATE_NOT_AVAILABLE" | "KEY_NOT_AVAILABLE" | "DOOR_CONFIRMATION_REQUIRED" | "DOOR_CONFIRMATION_NOT_REQUIRED" | "JOB_NOT_REASSIGNED" | "MESSAGES_ALREADY_SENT";
+        JobErrorCode: "JOB_NOT_FOUND" | "JOB_NOT_ACTIONABLE" | "CLEANER_NOT_FOUND" | "CLEANER_INACTIVE" | "CLEANER_ALREADY_ASSIGNED" | "CANDIDATE_NOT_AVAILABLE" | "KEY_NOT_AVAILABLE" | "DOOR_CONFIRMATION_REQUIRED" | "DOOR_CONFIRMATION_NOT_REQUIRED" | "JOB_NOT_REASSIGNED" | "MESSAGES_ALREADY_SENT" | "RESCHEDULE_OPTION_NOT_AVAILABLE";
         /**
          * JobErrorResponse
          * @description Business error of a job action (P-024).
@@ -807,6 +829,24 @@ export interface components {
             window: components["schemas"]["DateWindowOut"] | null;
             /** Options */
             options: components["schemas"]["RescheduleOptionOut"][];
+        };
+        /**
+         * RescheduleRequest
+         * @description One of the options of GET /jobs/{id}/reschedule-options: day, time and cleaner.
+         */
+        RescheduleRequest: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /** Cleaner Id */
+            cleaner_id: number;
         };
         /** ScoreFactorOut */
         ScoreFactorOut: {
@@ -1322,6 +1362,59 @@ export interface operations {
             };
             /** @description JOB_NOT_FOUND */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reschedule_api_jobs__job_id__reschedule_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDetail"];
+                };
+            };
+            /** @description JOB_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+            /** @description JOB_NOT_ACTIONABLE or RESCHEDULE_OPTION_NOT_AVAILABLE (also for an unknown or inactive cleaner). A malformed request (wrong type, unknown field) gets FastAPI's validation error with status 422 and a list detail instead. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
