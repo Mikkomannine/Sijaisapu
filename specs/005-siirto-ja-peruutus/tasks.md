@@ -44,7 +44,8 @@ Huomioita:
   - Tiedostot: `backend/app/seed/generator.py`, `backend/tests/test_seed.py`, `backend/tests/test_api_assign.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_seed.py tests/test_api_assign.py` ja `npm run check` menevät läpi (koko sarja, myös specien 001–004 skenaariotestit).
 
-- [ ] **T2 – Skenaariodata: Lauran torstai- ja perjantai-iltapäivät vapaiksi, specin 004 tarkistuslista (M-4)** · AC: edellytys AC-12 · Koko: S
+- [x] **T2 – Skenaariodata: Lauran torstai- ja perjantai-iltapäivät vapaiksi, specin 004 tarkistuslista (M-4)** · AC: edellytys AC-12 · Koko: S
+  - *Toteutettu 2026-12-03.* Tiedostot: `backend/app/seed/scenario.py` (`FRIDAY = 4` ja lukitukset `(LAURA_NAME, THURSDAY, SLOT_B)` ja `(LAURA_NAME, FRIDAY, SLOT_B)` → `"____"` designin kommentilla), `backend/tests/test_seed.py` ja `specs/004-sijaisehdotukset-ja-vahvistus/design.md` (tarkistuslistan kohdat 1 ja 8, M-4). Asiakkaita 154 ja keikkoja 920 (prototyypissä 154). Testi: `test_scenario_laura_free_on_thursday_and_friday_afternoons` (Lauran omat keikat ja hänelle osoitetut tulevat keikat, spec 001 AC-9 mukana), kaatui ensin 20 keikalla. M-4:n esimerkit tarkistettiin API:n kautta ennen tekstimuutosta: Lauttasaari Sari T. 70.88 ("Käynyt kohteessa 3 kertaa") ja Hanna J. 41.5, karsittuja 9. Anna M.:n poissaolo to 10.12.: Koti Tuominen klo 13.00, sopivia 4 (Ville E., Tiina P., Jussi R. ja Hanna J.). 41 passed (`test_seed.py`, `test_scenario_laura.py`). `npm run check` exit 0 (393 passed).
   - Sisältö:
     - `seed/scenario.py`: `FRIDAY = 4` sekä lukitukset `(LAURA_NAME, THURSDAY, SLOT_B)` ja `(LAURA_NAME, FRIDAY, SLOT_B)` arvoon `"____"` designin kommentilla.
     - Asiakasmäärä tarkistetaan uudelleen ja raportoidaan (prototyypissä 154).

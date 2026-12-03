@@ -400,14 +400,14 @@ API-testit käyttävät `client`-fixturea (oma muistinvarainen kanta ja esimerkk
 **Specin 001 testin muutos (M-1):** `test_ac10_reset_restores_initial_data` vertaa snapshotia ilman `audit_event`-taulua. Se tarkistaa, että lokissa on täsmälleen yksi tapahtuma `DEMO_RESET` ja että `absence` ja `notification` ovat tyhjiä. Muut specin 001 testit pysyvät ennallaan, koska käynnistys ei kirjaa lokiin.
 
 **Käsin tehtävä tarkistuslista (AC-25–AC-30):**
-1. Nollaa demo ja kirjaa Lauran poissaolo. Avaa Lauttasaari jonosta → paneeli korvaa jonon, ja sarake levenee. Sari näkyy ainoana sopivana palkkeineen ("Käynyt kohteessa 3 kertaa"), ja "Näytä karsitut (10)" avautuu (M-5).
+1. Nollaa demo ja kirjaa Lauran poissaolo. Avaa Lauttasaari jonosta → paneeli korvaa jonon, ja sarake levenee. Sari näkyy parhaana palkkeineen ("Käynyt kohteessa 3 kertaa"), Hanna J. toisena, ja "Näytä karsitut (9)" avautuu (M-5, spec 005 M-4).
 2. Valitse Sari → Vahvista → ilmoitus, ja jonon laskuri on 3. Aikajanalla Saarela on vihreänä Sarin rivillä. Viestiluonnokset näkyvät. Lähetä → ilmoitus, ja viestilokissa on 2 riviä. Tapahtumalokissa on poissaolo, vahvistus ja lähetys.
 3. "‹ Työjono" → Leppävaara → Marko ensimmäisenä, "Alkaa klo 13.15" ja keltainen merkintä. Valitse → kysymysluonnos ja "Lähetä kysymys". Vahvista on poissa käytöstä, kunnes ruutu on valittu. Lähetä kysymys → viestilokissa uusi rivi. Valitse ruutu → Vahvista → aikajanalla klo 13.15 Markon rivillä.
 4. Kerava → ehdokkailla "Avain ei saatavilla". Valitse → punainen varoitus, jossa Lauran nimi, ja Vahvista on poissa käytöstä.
 5. Nurmijärvi → "Sopivaa sijaista ei löytynyt." ja karsitut näkyvät auki syineen.
 6. Tuplaklikkaa Vahvista → vain yksi vahvistus, ja tapahtumalokissa on yksi rivi.
 7. Nollaa demo paneelin ollessa auki → paneelissa lukee "Keikka ei ole työjonossa.", lokeissa on vain nollaustapahtuma, ja viestiloki on tyhjä.
-8. Kirjaa Olli S.:n poissaolo ke 9.12. ja avaa Koti Vainio (ke 9.12. klo 8.30) → kolme parasta korttina ja "Näytä kaikki sopivat (4)", jossa neljäs (Elina V.) (M-5).
+8. Kirjaa Anna M.:n poissaolo to 10.12. ja avaa Koti Tuominen (to 10.12. klo 13.00) → kolme parasta korttina ja "Näytä kaikki sopivat (4)", jossa neljäs (Hanna J.) (M-5, spec 005 M-4).
 
 ## Riskit ja hylätyt vaihtoehdot
 - **Rinnakkaiset vahvistukset:** kaksi samanaikaista pyyntöä voivat ohittaa tilan tarkistuksen ennen kumpaakaan committia. Yhden käyttäjän demossa painikkeen esto riittää (E4), ja versionumeron tarkistus kuuluu speciin 007.

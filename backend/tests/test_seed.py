@@ -336,6 +336,27 @@ def test_ac9_laura_has_jobs_after_wednesday_and_next_week(seeded_session: Sessio
     assert any(date(2026, 12, 14) <= d <= date(2026, 12, 18) for d in dates)
 
 
+def test_scenario_laura_free_on_thursday_and_friday_afternoons(seeded_session: Session) -> None:
+    """Spec 005 AC-12: the Nurmijärvi job can be moved to Laura's return days."""
+    laura = _laura(seeded_session)
+    jobs = _jobs(seeded_session)
+    laura_jobs = [
+        j
+        for j in jobs
+        if j.original_cleaner_id == laura.id
+        or (j.assigned_cleaner_id == laura.id and j.date >= DEMO_DATE)
+    ]
+
+    afternoons = [
+        j for j in laura_jobs if j.date.weekday() in (3, 4) and j.start_time >= time(12, 0)
+    ]
+    assert afternoons == []
+    # Spec 001 AC-9 still holds: the Thursday morning slot is weekly.
+    dates = {j.date for j in laura_jobs if j.assigned_cleaner_id == laura.id}
+    assert any(date(2026, 12, 10) <= d <= date(2026, 12, 11) for d in dates)
+    assert any(date(2026, 12, 14) <= d <= date(2026, 12, 18) for d in dates)
+
+
 def test_ac9_sari_visited_lauttasaari_exactly_three_times(seeded_session: Session) -> None:
     laura = _laura(seeded_session)
     sari = _by_name(seeded_session, Cleaner, scenario.SARI_NAME)

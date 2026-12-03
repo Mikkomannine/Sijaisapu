@@ -24,6 +24,7 @@ PITAJANMAKI_CUSTOMER_NAME = "Koti Pitkänen"
 TUESDAY = 1
 WEDNESDAY = 2
 THURSDAY = 3
+FRIDAY = 4
 
 SLOT_A = "A"  # morning
 SLOT_B = "B"  # afternoon
@@ -120,6 +121,11 @@ LOCKED_PATTERNS: dict[SlotKey, str] = {
     **{customer.slot: "W" for customer in SCENARIO_CUSTOMERS},
     # Laura has jobs after Wednesday too, so a multi-day absence has an effect (AC-9).
     (LAURA_NAME, THURSDAY, SLOT_A): "W",
+    # Laura is free on Thursday and Friday afternoons, so the Nurmijärvi job (P1) can be moved
+    # to her return days (spec 005 AC-12). Friday is locked too, so that the third option does
+    # not depend on the random fill.
+    (LAURA_NAME, THURSDAY, SLOT_B): "____",
+    (LAURA_NAME, FRIDAY, SLOT_B): "____",
     # Sari is free on Tuesday mornings (main path).
     (SARI_NAME, TUESDAY, SLOT_A): "____",
     # Spec 002, change M-1.
