@@ -48,6 +48,7 @@ def _job_views(session: Session, *conditions: Any) -> list[JobView]:
             original_start_time=job.original_start_time,
             door_confirmed_at=job.door_confirmed_at,
             messages_sent_at=job.messages_sent_at,
+            original_date=job.original_date,
         )
         for job, customer, cleaner_name in rows
     ]

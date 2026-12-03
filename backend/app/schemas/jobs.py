@@ -34,6 +34,8 @@ class JobDetail(JobSummary):
     original_start_time: dt.time | None
     door_confirmed_at: UtcDatetime | None
     messages_sent_at: UtcDatetime | None
+    # Date before the move to another day (spec 005); None if not moved.
+    original_date: dt.date | None
 
 
 class DayCleaner(BaseModel):

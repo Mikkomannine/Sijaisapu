@@ -13,9 +13,15 @@ from app.schemas.candidates import CandidatesResponse
 from app.schemas.common import JobErrorResponse
 from app.schemas.jobs import JobDetail
 from app.schemas.messages import JobMessagesResponse, MessagesSentResponse
+from app.schemas.rescheduling import (
+    DateWindowOut,
+    RescheduleOptionOut,
+    RescheduleOptionsResponse,
+)
 from app.services.assignment import assign_substitute, get_candidates, send_door_question
 from app.services.errors import JobError
 from app.services.messages import get_job_messages, send_job_messages
+from app.services.rescheduling import get_reschedule_options
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -190,3 +196,31 @@ def send_door_question_to_customer(
     except JobError as error:
         return _error_response(error)
     return MessagesSentResponse.model_validate(sent)
+
+
+@router.get(
+    "/{job_id}/reschedule-options",
+    response_model=RescheduleOptionsResponse,
+    responses=_NOT_FOUND,
+)
+def read_reschedule_options(
+    job_id: int, db: Annotated[Session, Depends(get_db)]
+) -> RescheduleOptionsResponse | JSONResponse:
+    """Up to three times to move the job to, the regular cleaner's days first (spec 005).
+
+    Works for a job in any status and writes nothing (AC-10, AC-11).
+    """
+    try:
+        view = get_reschedule_options(db, job_id)
+    except JobError as error:
+        return _error_response(error)
+    window = view.window
+    return RescheduleOptionsResponse(
+        job=JobDetail.model_validate(view.job),
+        window=(
+            DateWindowOut(first_date=window.first, last_date=window.last)
+            if window is not None
+            else None
+        ),
+        options=[RescheduleOptionOut.model_validate(option) for option in view.options],
+    )

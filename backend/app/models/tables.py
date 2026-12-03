@@ -85,6 +85,9 @@ class Job(Base):
     door_confirmed_at: Mapped[dt.datetime | None] = mapped_column(DateTime)
     # Start time before the first move; None if the time was never moved (spec 004, P-027).
     original_start_time: Mapped[dt.time | None]
+    # Date before the first move; None if the job was never moved to another day (spec 005,
+    # P-030).
+    original_date: Mapped[dt.date | None] = mapped_column(default=None)
     # When the messages of the confirmed substitute were sent (UTC); reset by a new assignment.
     messages_sent_at: Mapped[dt.datetime | None] = mapped_column(DateTime)
     version: Mapped[int] = mapped_column(default=1)

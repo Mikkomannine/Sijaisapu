@@ -595,6 +595,59 @@
         }
       }
     },
+    "/api/jobs/{job_id}/reschedule-options": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Read Reschedule Options",
+        "description": "Up to three times to move the job to, the regular cleaner's days first (spec 005).\n\nWorks for a job in any status and writes nothing (AC-10, AC-11).",
+        "operationId": "read_reschedule_options_api_jobs__job_id__reschedule_options_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescheduleOptionsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "JOB_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/events": {
       "get": {
         "tags": [
@@ -1067,6 +1120,26 @@
         ],
         "title": "CandidatesResponse"
       },
+      "DateWindowOut": {
+        "properties": {
+          "first_date": {
+            "type": "string",
+            "format": "date",
+            "title": "First Date"
+          },
+          "last_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_date",
+          "last_date"
+        ],
+        "title": "DateWindowOut"
+      },
       "DayCleaner": {
         "properties": {
           "id": {
@@ -1427,6 +1500,18 @@
               }
             ],
             "title": "Messages Sent At"
+          },
+          "original_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Date"
           }
         },
         "type": "object",
@@ -1448,7 +1533,8 @@
           "original_cleaner_id",
           "original_start_time",
           "door_confirmed_at",
-          "messages_sent_at"
+          "messages_sent_at",
+          "original_date"
         ],
         "title": "JobDetail",
         "description": "A job with the fields of a confirmed substitute (spec 004)."
@@ -1773,6 +1859,88 @@
           "CLEANER"
         ],
         "title": "RecipientType"
+      },
+      "RescheduleOptionOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Start Time"
+          },
+          "end_time": {
+            "type": "string",
+            "format": "time",
+            "title": "End Time"
+          },
+          "cleaner_id": {
+            "type": "integer",
+            "title": "Cleaner Id"
+          },
+          "cleaner_name": {
+            "type": "string",
+            "title": "Cleaner Name"
+          },
+          "is_regular_cleaner": {
+            "type": "boolean",
+            "title": "Is Regular Cleaner"
+          },
+          "travel_min": {
+            "type": "integer",
+            "title": "Travel Min"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "start_time",
+          "end_time",
+          "cleaner_id",
+          "cleaner_name",
+          "is_regular_cleaner",
+          "travel_min",
+          "reason"
+        ],
+        "title": "RescheduleOptionOut"
+      },
+      "RescheduleOptionsResponse": {
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/JobDetail"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateWindowOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/RescheduleOptionOut"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job",
+          "window",
+          "options"
+        ],
+        "title": "RescheduleOptionsResponse"
       },
       "ScoreFactorOut": {
         "properties": {

@@ -232,6 +232,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/reschedule-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Reschedule Options
+         * @description Up to three times to move the job to, the regular cleaner's days first (spec 005).
+         *
+         *     Works for a job in any status and writes nothing (AC-10, AC-11).
+         */
+        get: operations["read_reschedule_options_api_jobs__job_id__reschedule_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -454,6 +476,19 @@ export interface components {
             /** Excluded */
             excluded: components["schemas"]["ExclusionOut"][];
         };
+        /** DateWindowOut */
+        DateWindowOut: {
+            /**
+             * First Date
+             * Format: date
+             */
+            first_date: string;
+            /**
+             * Last Date
+             * Format: date
+             */
+            last_date: string;
+        };
         /** DayCleaner */
         DayCleaner: {
             /** Id */
@@ -602,6 +637,8 @@ export interface components {
             door_confirmed_at: string | null;
             /** Messages Sent At */
             messages_sent_at: string | null;
+            /** Original Date */
+            original_date: string | null;
         };
         /**
          * JobErrorCode
@@ -736,6 +773,41 @@ export interface components {
          * @enum {string}
          */
         RecipientType: "CUSTOMER" | "CLEANER";
+        /** RescheduleOptionOut */
+        RescheduleOptionOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /** Cleaner Id */
+            cleaner_id: number;
+            /** Cleaner Name */
+            cleaner_name: string;
+            /** Is Regular Cleaner */
+            is_regular_cleaner: boolean;
+            /** Travel Min */
+            travel_min: number;
+            /** Reason */
+            reason: string;
+        };
+        /** RescheduleOptionsResponse */
+        RescheduleOptionsResponse: {
+            job: components["schemas"]["JobDetail"];
+            window: components["schemas"]["DateWindowOut"] | null;
+            /** Options */
+            options: components["schemas"]["RescheduleOptionOut"][];
+        };
         /** ScoreFactorOut */
         ScoreFactorOut: {
             key: components["schemas"]["FactorKey"];
@@ -1224,6 +1296,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+        };
+    };
+    read_reschedule_options_api_jobs__job_id__reschedule_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RescheduleOptionsResponse"];
+                };
+            };
+            /** @description JOB_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

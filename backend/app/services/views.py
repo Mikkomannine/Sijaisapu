@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.domain.enums import AccessType, JobStatus, RecipientType
+from app.domain.rescheduling import DateWindow
 from app.domain.selection_models import Exclusion, ScoreFactor
 from app.models import Absence
 
@@ -29,6 +30,7 @@ class JobView:
     original_start_time: dt.time | None
     door_confirmed_at: dt.datetime | None
     messages_sent_at: dt.datetime | None
+    original_date: dt.date | None
 
 
 @dataclass(frozen=True)
@@ -147,3 +149,22 @@ class NotificationView:
     recipient_type: RecipientType
     recipient_id: int
     recipient_name: str | None
+
+
+@dataclass(frozen=True)
+class RescheduleOptionView:
+    date: dt.date
+    start_time: dt.time
+    end_time: dt.time
+    cleaner_id: int
+    cleaner_name: str
+    is_regular_cleaner: bool
+    travel_min: int
+    reason: str
+
+
+@dataclass(frozen=True)
+class RescheduleOptionsView:
+    job: JobView
+    window: DateWindow | None
+    options: tuple[RescheduleOptionView, ...]

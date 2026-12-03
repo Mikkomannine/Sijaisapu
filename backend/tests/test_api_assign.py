@@ -39,6 +39,7 @@ DETAIL_FIELDS = {
     "assigned_cleaner_name",
     "original_cleaner_id",
     "original_start_time",
+    "original_date",
     "door_confirmed_at",
     "messages_sent_at",
 }
