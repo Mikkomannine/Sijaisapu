@@ -22,7 +22,7 @@ from app.schemas.rescheduling import (
 from app.services.assignment import assign_substitute, get_candidates, send_door_question
 from app.services.errors import JobError
 from app.services.messages import get_job_messages, send_job_messages
-from app.services.rescheduling import get_reschedule_options, reschedule_job
+from app.services.rescheduling import cancel_job, get_reschedule_options, reschedule_job
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -254,6 +254,25 @@ def reschedule(
         job = reschedule_job(
             db, job_id, request.date, request.start_time, request.cleaner_id, now=_utc_now()
         )
+    except JobError as error:
+        return _error_response(error)
+    return JobDetail.model_validate(job)
+
+
+_CANCEL_ERRORS: dict[int | str, dict[str, Any]] = {
+    **_NOT_FOUND,
+    409: {"model": JobErrorResponse, "description": "JOB_NOT_ACTIONABLE"},
+}
+
+
+@router.post("/{job_id}/cancel", response_model=JobDetail, responses=_CANCEL_ERRORS)
+def cancel(job_id: int, db: Annotated[Session, Depends(get_db)]) -> JobDetail | JSONResponse:
+    """Cancels the job for the company's reason, without a charge.
+
+    The date, time and cleaners stay; a rejection changes nothing (spec 005 AC-18-AC-20).
+    """
+    try:
+        job = cancel_job(db, job_id, now=_utc_now())
     except JobError as error:
         return _error_response(error)
     return JobDetail.model_validate(job)

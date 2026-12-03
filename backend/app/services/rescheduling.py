@@ -249,3 +249,43 @@ def reschedule_job(
         session.rollback()
         raise
     return _job_views(session, Job.id == job_id)[0]
+
+
+def cancel_job(session: Session, job_id: int, *, now: dt.datetime) -> JobView:
+    """Cancels the job for the company's reason, without a charge.
+
+    The date, time and cleaners stay; a rejection raises JobError before any change
+    (AC-18-AC-20).
+    """
+    job = _check_actionable(session, job_id)
+    customer = session.get(Customer, job.customer_id)
+    assert customer is not None  # foreign key
+    cleaner = (
+        session.get(Cleaner, job.assigned_cleaner_id)
+        if job.assigned_cleaner_id is not None
+        else None
+    )
+    try:
+        job.status = JobStatus.CANCELLED_COMPANY
+        job.version += 1
+        job.messages_sent_at = None  # the cancellation needs its own message (AC-25)
+        add_event(
+            session,
+            AuditAction.JOB_CANCELLED,
+            now=now,
+            job_id=job.id,
+            details={
+                "customer_name": customer.name,
+                "area": customer.area,
+                "date": job.date.isoformat(),
+                "start_time": job.start_time.isoformat(),
+                "cleaner_id": job.assigned_cleaner_id,
+                "cleaner_name": cleaner.name if cleaner is not None else None,
+                "charged": False,
+            },
+        )
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    return _job_views(session, Job.id == job_id)[0]

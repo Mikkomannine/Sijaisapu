@@ -133,7 +133,8 @@ Huomioita:
   - Tiedostot: `backend/app/domain/assignment.py`, `backend/app/services/rescheduling.py`, `backend/app/schemas/rescheduling.py`, `backend/app/api/jobs.py`, generoidut tyypit, `backend/tests/test_api_reschedule.py`, `backend/tests/test_assignment_rules.py`
   - Tarkistus: `uv run --directory backend pytest tests/test_api_reschedule.py tests/test_assignment_rules.py` ja `npm run check` menevät läpi.
 
-- [ ] **T10 – Peruutus `POST /api/jobs/{id}/cancel`** · AC: AC-18, AC-19, AC-20 (peruutus), AC-26 (peruutus) · Koko: S
+- [x] **T10 – Peruutus `POST /api/jobs/{id}/cancel`** · AC: AC-18, AC-19, AC-20 (peruutus), AC-26 (peruutus) · Koko: S
+  - *Toteutettu 2026-12-03.* Tiedostot: `backend/app/services/rescheduling.py` (`cancel_job`, sama `_check_actionable` kuin siirrossa), `backend/app/api/jobs.py` (`POST /jobs/{job_id}/cancel`, `_CANCEL_ERRORS`), generoidut `frontend/openapi.json` ja `frontend/src/api/schema.d.ts` sekä `backend/tests/test_api_reschedule.py`. Testit: `test_ac18_cancel_marks_job_cancelled` (tila, versio, päivä, aika, tekijät, jono ja ke 9.12. Lauran rivi tilassa `CANCELLED_COMPANY`), `test_ac19_cancel_needs_actionable_job` (kahdesti ja `SCHEDULED`), `test_ac19_unknown_job_is_404`, `test_ac26_cancel_event_details` (lisätiedot `charged: false` ja kuvaus) ja `test_ac20_rejected_action_changes_nothing` (+3 peruutuksen tapausta; setup palauttaa pyynnön tai `None` peruutukselle). 7 testiä kaatui ensin puuttuvaan reittiin. 27 passed (`test_api_reschedule.py`). `npm run check` exit 0 (472 passed).
   - Sisältö:
     - `services/rescheduling.py`: `cancel_job` (404 → `JOB_NOT_ACTIONABLE`, `status = CANCELLED_COMPANY`, versio +1, `messages_sent_at = None`, tapahtuma `JOB_CANCELLED` (`charged: false`), `commit()` tai `rollback()`).
     - `api/jobs.py`: `POST /jobs/{job_id}/cancel` ja virhekuvaukset.

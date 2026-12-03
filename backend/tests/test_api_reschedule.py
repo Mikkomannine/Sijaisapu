@@ -342,25 +342,118 @@ def test_ac26_reschedule_event_details(client: TestClient) -> None:
     )
 
 
-def _case_inactive_cleaner(client: TestClient) -> tuple[int, dict[str, Any]]:
+def _case_inactive_cleaner(client: TestClient) -> tuple[int, dict[str, Any] | None]:
     job_id = _nurmijarvi(client)
     option = _first_option(client, job_id)
     _deactivate(client, option["cleaner_id"])
     return job_id, _request(option)
 
 
-def _case_wrong_time(client: TestClient) -> tuple[int, dict[str, Any]]:
+def _case_wrong_time(client: TestClient) -> tuple[int, dict[str, Any] | None]:
     job_id = _nurmijarvi(client)
     return job_id, _request(_first_option(client, job_id), start_time="10:15:00")
 
 
-def _case_scheduled_job(client: TestClient) -> tuple[int, dict[str, Any]]:
+def _case_scheduled_job(client: TestClient) -> tuple[int, dict[str, Any] | None]:
     job_id = job_by_customer(client, scenario.NURMIJARVI_CUSTOMER_NAME, NEXT_WEDNESDAY)
     return job_id, _request(_first_option(client, job_id))
 
 
-def _case_unknown_job(client: TestClient) -> tuple[int, dict[str, Any]]:
+def _case_unknown_job(client: TestClient) -> tuple[int, dict[str, Any] | None]:
     return 999_999, {"date": "2026-12-10", "start_time": "13:00:00", "cleaner_id": 1}
+
+
+# Cancelling POST /api/jobs/{id}/cancel (AC-18, AC-19, AC-26).
+
+
+def _cancel(client: TestClient, job_id: int):
+    return client.post(f"/api/jobs/{job_id}/cancel")
+
+
+def test_ac18_cancel_marks_job_cancelled(client: TestClient) -> None:
+    record_laura_absence(client)
+    job_id = _nurmijarvi(client)
+    laura_id = cleaner_by_name(client, scenario.LAURA_NAME)
+    with app_session(client) as session:
+        before = session.get(Job, job_id)
+        start, version = before.start_time.isoformat(), before.version
+
+    response = _cancel(client, job_id)
+
+    assert response.status_code == 200, response.text
+    job = response.json()
+    assert job["status"] == JobStatus.CANCELLED_COMPANY
+    assert job["version"] == version + 1
+    assert (job["date"], job["start_time"]) == (WEDNESDAY.isoformat(), start)
+    assert (job["assigned_cleaner_id"], job["original_cleaner_id"]) == (laura_id, laura_id)
+    assert job["original_date"] is None
+    assert job_id not in [j["id"] for j in client.get("/api/queue").json()]
+    day = client.get("/api/day", params={"date": WEDNESDAY.isoformat()}).json()
+    laura = next(c for c in day["cleaners"] if c["name"] == scenario.LAURA_NAME)
+    assert {"id": job_id, "status": "CANCELLED_COMPANY"}.items() <= next(
+        j for j in laura["jobs"] if j["id"] == job_id
+    ).items()
+
+
+def test_ac19_cancel_needs_actionable_job(client: TestClient) -> None:
+    record_laura_absence(client)
+    job_id = _nurmijarvi(client)
+    assert _cancel(client, job_id).status_code == 200
+    scheduled_id = job_by_customer(client, scenario.NURMIJARVI_CUSTOMER_NAME, NEXT_WEDNESDAY)
+
+    second = _cancel(client, job_id)
+    scheduled = _cancel(client, scheduled_id)
+
+    _assert_error(second, 409, "JOB_NOT_ACTIONABLE")
+    assert second.json()["detail"] == "Keikka ei ole työjonossa. Päivitä näkymä."
+    _assert_error(scheduled, 409, "JOB_NOT_ACTIONABLE")
+
+
+def test_ac19_unknown_job_is_404(client: TestClient) -> None:
+    _assert_error(_cancel(client, 999_999), 404, "JOB_NOT_FOUND")
+
+
+def test_ac26_cancel_event_details(client: TestClient) -> None:
+    record_laura_absence(client)
+    job_id = _nurmijarvi(client)
+    laura_id = cleaner_by_name(client, scenario.LAURA_NAME)
+
+    assert _cancel(client, job_id).status_code == 200
+
+    [event, absence] = client.get("/api/events").json()
+    assert absence["action"] == "ABSENCE_RECORDED"
+    assert (event["action"], event["job_id"]) == ("JOB_CANCELLED", job_id)
+    assert event["details"] == {
+        "customer_name": scenario.NURMIJARVI_CUSTOMER_NAME,
+        "area": "Rajamäki",
+        "date": WEDNESDAY.isoformat(),
+        "start_time": "13:00:00",
+        "cleaner_id": laura_id,
+        "cleaner_name": scenario.LAURA_NAME,
+        "charged": False,
+    }
+    assert event["description"] == (
+        "Siivous peruttu yrityksen syystä: Koti Nurminen (Rajamäki) ke 9.12.2026 "
+        "klo 13.00. Ei veloitusta."
+    )
+
+
+# A rejected reschedule or cancel changes nothing (AC-20). The setup returns the job and the
+# reschedule request, or None for a cancel.
+
+
+def _case_cancel_scheduled(client: TestClient) -> tuple[int, dict[str, Any] | None]:
+    return job_by_customer(client, scenario.NURMIJARVI_CUSTOMER_NAME, NEXT_WEDNESDAY), None
+
+
+def _case_cancel_twice(client: TestClient) -> tuple[int, dict[str, Any] | None]:
+    job_id = _nurmijarvi(client)
+    assert _cancel(client, job_id).status_code == 200
+    return job_id, None
+
+
+def _case_cancel_unknown(client: TestClient) -> tuple[int, dict[str, Any] | None]:
+    return 999_999, None
 
 
 @pytest.mark.parametrize(
@@ -375,6 +468,9 @@ def _case_unknown_job(client: TestClient) -> tuple[int, dict[str, Any]]:
         pytest.param(_case_wrong_time, 409, "RESCHEDULE_OPTION_NOT_AVAILABLE", id="ac15_time"),
         pytest.param(_case_scheduled_job, 409, "JOB_NOT_ACTIONABLE", id="ac16_scheduled"),
         pytest.param(_case_unknown_job, 404, "JOB_NOT_FOUND", id="ac16_unknown"),
+        pytest.param(_case_cancel_scheduled, 409, "JOB_NOT_ACTIONABLE", id="ac19_scheduled"),
+        pytest.param(_case_cancel_twice, 409, "JOB_NOT_ACTIONABLE", id="ac19_cancelled"),
+        pytest.param(_case_cancel_unknown, 404, "JOB_NOT_FOUND", id="ac19_unknown"),
     ],
 )
 def test_ac20_rejected_action_changes_nothing(
@@ -385,7 +481,7 @@ def test_ac20_rejected_action_changes_nothing(
     before = _snapshot(client)
     assert before["audit_event"]  # the absence event is there to be kept
 
-    response = _reschedule(client, job_id, body)
+    response = _cancel(client, job_id) if body is None else _reschedule(client, job_id, body)
 
     _assert_error(response, status, code)
     assert _snapshot(client) == before  # jobs, notifications and the audit log included
