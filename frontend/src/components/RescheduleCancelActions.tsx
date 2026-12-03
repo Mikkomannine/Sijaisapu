@@ -4,11 +4,13 @@ import {
   type DateWindowOut,
   type JobSummary,
   type RescheduleOptionOut,
+  useCancelJob,
   useRescheduleJob,
   useRescheduleOptions,
   useSingleFlight,
 } from '../api/hooks'
 import { formatClock, formatShortDay } from '../format'
+import { ConfirmDialog } from './ConfirmDialog'
 
 const PRIMARY_BUTTON_CLASS =
   'rounded-md bg-slate-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50'
@@ -170,16 +172,26 @@ function RescheduleOptions({
 
 // Rescheduling and cancelling of a job in the work queue (AC-28). Highlighted when no
 // substitute is suitable (P1); otherwise shown as other options below the suggestions.
+// Cancelling asks for confirmation in the app's own dialog (AC-30, P-020).
 export function RescheduleCancelActions({
   job,
   highlighted,
   reschedule,
+  cancel,
 }: {
   job: JobSummary
   highlighted: boolean
   reschedule: ReturnType<typeof useRescheduleJob>
+  cancel: ReturnType<typeof useCancelJob>
 }) {
   const [open, setOpen] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const cancelOnce = useSingleFlight()
+
+  function confirmCancel() {
+    setConfirming(false)
+    cancelOnce((done) => cancel.mutate(undefined, { onSettled: done }))
+  }
   const buttonClass = highlighted ? PRIMARY_BUTTON_CLASS : SECONDARY_BUTTON_CLASS
 
   return (
@@ -202,12 +214,33 @@ export function RescheduleCancelActions({
         >
           Siirrä
         </button>
-        {/* The confirmation dialog comes in T14. */}
-        <button type="button" disabled className={buttonClass}>
-          Peru
+        <button
+          type="button"
+          onClick={() => {
+            cancel.reset()
+            setConfirming(true)
+          }}
+          // Stays disabled after success until the refetch switches the panel to CANCELLED.
+          disabled={cancel.isPending || cancel.isSuccess}
+          className={buttonClass}
+        >
+          {cancel.isPending ? 'Perutaan…' : 'Peru'}
         </button>
       </div>
+      {cancel.isError && (
+        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
+          {errorText(cancel.error, 'Peruutus epäonnistui.')}
+        </p>
+      )}
       {open && <RescheduleOptions jobId={job.id} reschedule={reschedule} />}
+      <ConfirmDialog
+        open={confirming}
+        title="Peru siivous?"
+        message={`${job.customer_name} ${formatShortDay(job.date)} klo ${formatClock(job.start_time)} perutaan yrityksen syystä. Asiakasta ei veloiteta.`}
+        confirmLabel="Peru siivous"
+        onConfirm={confirmCancel}
+        onCancel={() => setConfirming(false)}
+      />
     </div>
   )
 }

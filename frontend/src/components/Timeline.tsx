@@ -108,7 +108,12 @@ export function Timeline({ cleaners }: TimelineProps) {
                     className={`row-start-1 my-1.5 overflow-hidden rounded border-l-4 px-1.5 py-0.5 text-xs leading-tight ${STATUS_COLORS[job.status]}`}
                     style={{ gridColumn: `${2 + offset} / span ${span}` }}
                   >
-                    <div className="truncate font-semibold">
+                    {/* A cancelled job is struck through as well as greyed (spec 005 AC-32). */}
+                    <div
+                      className={`truncate font-semibold ${
+                        job.status === 'CANCELLED_COMPANY' ? 'line-through' : ''
+                      }`}
+                    >
                       {job.customer_name} · {job.area}
                     </div>
                     <div className="truncate">

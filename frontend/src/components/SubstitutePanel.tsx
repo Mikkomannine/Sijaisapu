@@ -6,6 +6,7 @@ import {
   type ExclusionOut,
   type JobSummary,
   useAssignSubstitute,
+  useCancelJob,
   useCandidates,
   useRescheduleJob,
   useSendDoorQuestion,
@@ -203,11 +204,13 @@ function Suggestions({
   data,
   assign,
   reschedule,
+  cancel,
 }: {
   jobId: number
   data: CandidatesResponse
   assign: ReturnType<typeof useAssignSubstitute>
   reschedule: ReturnType<typeof useRescheduleJob>
+  cancel: ReturnType<typeof useCancelJob>
 }) {
   const doorQuestion = useSendDoorQuestion(jobId)
   const assignOnce = useSingleFlight()
@@ -288,7 +291,12 @@ function Suggestions({
           {errorText(assign.error, 'Vahvistus epäonnistui.')}
         </p>
       )}
-      <RescheduleCancelActions job={data.job} highlighted={noneSuitable} reschedule={reschedule} />
+      <RescheduleCancelActions
+        job={data.job}
+        highlighted={noneSuitable}
+        reschedule={reschedule}
+        cancel={cancel}
+      />
       {excluded.length > 0 && (
         <details open={noneSuitable}>
           <summary className={SUMMARY_CLASS}>Näytä karsitut ({excluded.length})</summary>
@@ -303,9 +311,11 @@ function Suggestions({
 // again every time the panel opens (AC-25).
 export function SubstitutePanel({ jobId, onClose }: { jobId: number; onClose: () => void }) {
   const candidates = useCandidates(jobId)
-  // Live here so that the notices survive the switch to REASSIGNED or RESCHEDULED.
+  // Live here so that the notices survive the switch to REASSIGNED, RESCHEDULED or
+  // CANCELLED_COMPANY.
   const assign = useAssignSubstitute(jobId)
   const reschedule = useRescheduleJob(jobId)
+  const cancel = useCancelJob(jobId)
 
   let body
   if (candidates.isError) {
@@ -336,6 +346,7 @@ export function SubstitutePanel({ jobId, onClose }: { jobId: number; onClose: ()
           data={candidates.data}
           assign={assign}
           reschedule={reschedule}
+          cancel={cancel}
         />
       )
     } else if (job.status === 'REASSIGNED') {
@@ -367,6 +378,20 @@ export function SubstitutePanel({ jobId, onClose }: { jobId: number; onClose: ()
           <JobMessages jobId={jobId} />
         </div>
       )
+    } else if (job.status === 'CANCELLED_COMPANY') {
+      content = (
+        <div className="space-y-3">
+          {cancel.isSuccess && (
+            <p
+              role="status"
+              className="rounded-md border border-green-300 bg-green-50 p-3 text-sm font-medium text-green-900"
+            >
+              Siivous peruttu.
+            </p>
+          )}
+          <JobMessages jobId={jobId} />
+        </div>
+      )
     } else {
       // Other statuses, e.g. after a reset: the back button at the top leads out.
       content = <p className="text-slate-700">Keikka ei ole työjonossa.</p>
@@ -374,14 +399,16 @@ export function SubstitutePanel({ jobId, onClose }: { jobId: number; onClose: ()
     body = (
       <div className="space-y-4">
         <JobHeader job={job} />
-        {/* A rejected reschedule refetches the job; when it has left the queue (e.g. moved in
-            another tab), the options are gone, so the error is shown here (AC-31, E2). */}
-        {job.status !== 'NEEDS_ACTION' && reschedule.isError && (
+        {/* A rejected reschedule or cancel refetches the job; when it has left the queue (e.g.
+            handled in another tab), the actions are gone, so the error is shown here (AC-31, E2). */}
+        {job.status !== 'NEEDS_ACTION' && (reschedule.isError || cancel.isError) && (
           <p
             role="alert"
             className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900"
           >
-            {errorText(reschedule.error, 'Siirto epäonnistui.')}
+            {reschedule.isError
+              ? errorText(reschedule.error, 'Siirto epäonnistui.')
+              : errorText(cancel.error, 'Peruutus epäonnistui.')}
           </p>
         )}
         {content}

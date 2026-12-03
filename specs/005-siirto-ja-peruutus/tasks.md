@@ -184,7 +184,14 @@ Huomioita:
   - Tiedostot: `frontend/src/api/hooks.ts`, `frontend/src/components/RescheduleCancelActions.tsx` (uusi), `frontend/src/components/SubstitutePanel.tsx`
   - Tarkistus: `npm run check` menee läpi ja käsitarkistuksen kohdat on kirjattu.
 
-- [ ] **T14 – Peruutus sijaispaneelissa ja perutun keikan esitys** · AC: AC-30, AC-31 (peruutus), AC-32 (peruttu) · Koko: S
+- [x] **T14 – Peruutus sijaispaneelissa ja perutun keikan esitys** · AC: AC-30, AC-31 (peruutus), AC-32 (peruttu) · Koko: S
+  - *Toteutettu 2026-12-03.* Tiedostot: `frontend/src/components/RescheduleCancelActions.tsx` (*Peru* → `ConfirmDialog`, vahvistus `useSingleFlight`-lukon kautta, painike poissa käytöstä pyynnön aikana ja onnistumisen jälkeen, virheen `detail`), `frontend/src/components/SubstitutePanel.tsx` (`useCancelJob` paneelissa, `CANCELLED_COMPANY`-tilassa "Siivous peruttu." ja `JobMessages`, hylätyn peruutuksen virhe paneelin tasolla kuten siirrossa T13:ssa) ja `frontend/src/components/Timeline.tsx` (perutun keikan asiakasrivi `line-through`). `labels.ts` ei muuttunut.
+  - Käsitarkistus (`npm run dev` ja Claude in Chrome), kohta 5. Nollaus ja poissaolo tehtiin API:n kautta:
+    - Nurmijärvi → *Peru* → modaali "Peru siivous?" ja "Koti Nurminen ke 9.12. klo 13.00 perutaan yrityksen syystä. Asiakasta ei veloiteta."
+    - *Peruuta* → modaali sulkeutui, keikka pysyi tilassa *Vaatii toimenpiteen*, eikä tapahtumia tullut.
+    - *Peru* → *Peru siivous* → "Siivous peruttu.", tila *Peruttu*, "Tekijä: Laura K." ja asiakkaan luonnos, jossa "eikä peruutuksesta veloiteta". Tapahtumalokissa yksi `JOB_CANCELLED`.
+    - Ke 9.12. aikajanalla keikka harmaana ja yliviivattuna Lauran rivillä, `title`-tekstissä "Peruttu".
+  - `npm run check` exit 0 (486 passed). Frontendissä ei ole testiajuria, joten AC:t tarkistettiin käsin.
   - Sisältö:
     - `RescheduleCancelActions.tsx`: *Peru* avaa `ConfirmDialog`-modaalin ("Peru siivous?", viesti asiakkaan nimellä, päivällä ja ajalla sekä "Asiakasta ei veloiteta.", `confirmLabel` "Peru siivous"). Vahvistus `useSingleFlight`-lukon kautta, painike poissa käytöstä pyynnön ajan, virheen `detail`.
     - `SubstitutePanel.tsx`: `CANCELLED_COMPANY`-tilassa ilmoitus "Siivous peruttu." ja `JobMessages`.
